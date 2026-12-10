@@ -45,7 +45,6 @@ $pageScripts = $pageScripts ?? [];
             <svg class="icon" aria-hidden="true"><use href="#i-pin"></use></svg>
             Αθήνα, Ελλάδα
           </p>
-          <p class="footer-note">Απαντάμε εντός 24 ωρών, Δευτέρα–Παρασκευή.</p>
         </div>
       </div>
 
