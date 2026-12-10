@@ -118,7 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             session_regenerate_id(true);
             flash('success', 'Ο κωδικός πρόσβασης άλλαξε.');
-            redirect('dashboard.php#security');
+            redirect('dashboard.php');
         }
 
         $errors['password'] = $passwordErrors;
@@ -224,7 +224,8 @@ function dash_badges(array $job, ?array $status = null): string
 $pageTitle = 'Ο πίνακας μου | Jobify';
 $pageDescription = 'Δες τις αιτήσεις, τις αποθηκευμένες αγγελίες και το προφίλ σου στο Jobify.';
 $navActive = 'dashboard';
-$bodyClass = 'dash-page';
+$passwordModalOpen = isset($_GET['password']) || isset($errors['password']);
+$bodyClass = $passwordModalOpen ? 'dash-page modal-open' : 'dash-page';
 $showSiteFooter = false;
 $pageScripts = ['dashboard.js'];
 
@@ -490,51 +491,6 @@ require __DIR__ . '/includes/header.php';
         </form>
       </section>
 
-      <!-- Ασφάλεια -->
-      <section class="dash-panel" id="security" aria-labelledby="securityTitle">
-        <div class="dash-panel-head">
-          <div>
-            <p class="dash-panel-kicker">Ασφάλεια</p>
-            <h2 id="securityTitle">Αλλαγή κωδικού</h2>
-          </div>
-          <span class="dash-panel-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg></span>
-        </div>
-
-        <?php if (isset($errors['password'])): ?>
-          <div class="flash flash--error flash--inline" role="alert">
-            <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
-            <div>
-              <?php foreach ($errors['password'] as $passwordError): ?>
-                <p><?= e($passwordError) ?></p>
-              <?php endforeach; ?>
-            </div>
-          </div>
-        <?php endif; ?>
-
-        <form method="post" class="dash-form" action="dashboard.php#security" novalidate>
-          <?= csrf_input() ?>
-          <input type="hidden" name="action" value="change_password">
-
-          <div class="form-field">
-            <label for="currentPassword">Τρέχων κωδικός</label>
-            <input class="form-control" type="password" id="currentPassword" name="current_password" autocomplete="current-password" required>
-          </div>
-
-          <div class="form-field">
-            <label for="newPassword">Νέος κωδικός</label>
-            <input class="form-control" type="password" id="newPassword" name="new_password" autocomplete="new-password" minlength="6" required>
-            <p class="field-hint">Τουλάχιστον 6 χαρακτήρες.</p>
-          </div>
-
-          <div class="form-field">
-            <label for="confirmPassword">Επιβεβαίωση νέου κωδικού</label>
-            <input class="form-control" type="password" id="confirmPassword" name="confirm_password" autocomplete="new-password" required>
-          </div>
-
-          <button class="btn btn-dark btn-block" type="submit">Αλλαγή κωδικού</button>
-        </form>
-      </section>
-
       <!-- Στοιχεία λογαριασμού -->
       <section class="dash-panel dash-account" aria-labelledby="accountTitle">
         <div class="dash-panel-head">
@@ -559,5 +515,59 @@ require __DIR__ . '/includes/header.php';
     </aside>
   </div>
 </div>
+
+<!-- Αλλαγή κωδικού (ανοίγει από το μενού λογαριασμού) -->
+<?php if ($passwordModalOpen): ?>
+  <div class="modal is-open" id="passwordModal">
+    <a class="modal-backdrop" href="dashboard.php" data-close-password tabindex="-1" aria-hidden="true"></a>
+    <div class="modal-dialog modal-dialog--narrow" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
+      <div class="modal-head">
+        <div>
+          <p class="modal-kicker">Ασφάλεια</p>
+          <h2 id="passwordTitle">Αλλαγή κωδικού</h2>
+        </div>
+        <a class="icon-btn" href="dashboard.php" data-close-password aria-label="Κλείσιμο">
+          <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+        </a>
+      </div>
+
+      <div class="modal-body">
+        <?php if (isset($errors['password'])): ?>
+          <div class="flash flash--error flash--inline" role="alert">
+            <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+            <div>
+              <?php foreach ($errors['password'] as $passwordError): ?>
+                <p><?= e($passwordError) ?></p>
+              <?php endforeach; ?>
+            </div>
+          </div>
+        <?php endif; ?>
+
+        <form method="post" class="dash-form" action="dashboard.php?password=1" novalidate>
+          <?= csrf_input() ?>
+          <input type="hidden" name="action" value="change_password">
+
+          <div class="form-field">
+            <label for="currentPassword">Τρέχων κωδικός</label>
+            <input class="form-control" type="password" id="currentPassword" name="current_password" autocomplete="current-password" required autofocus>
+          </div>
+
+          <div class="form-field">
+            <label for="newPassword">Νέος κωδικός</label>
+            <input class="form-control" type="password" id="newPassword" name="new_password" autocomplete="new-password" minlength="6" required>
+            <p class="field-hint">Τουλάχιστον 6 χαρακτήρες.</p>
+          </div>
+
+          <div class="form-field">
+            <label for="confirmPassword">Επιβεβαίωση νέου κωδικού</label>
+            <input class="form-control" type="password" id="confirmPassword" name="confirm_password" autocomplete="new-password" required>
+          </div>
+
+          <button class="btn btn-dark btn-block" type="submit">Αλλαγή κωδικού</button>
+        </form>
+      </div>
+    </div>
+  </div>
+<?php endif; ?>
 
 <?php require __DIR__ . '/includes/footer.php';

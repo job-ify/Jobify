@@ -48,6 +48,32 @@
     document.querySelectorAll(".account-menu[open]").forEach((menu) => menu.removeAttribute("open"));
   });
 
+  /* ---------- Password modal ---------- */
+
+  const passwordModal = document.getElementById("passwordModal");
+
+  if (passwordModal) {
+    /* Keep keyboard focus inside the dialog while it is open. */
+    const behind = document.querySelectorAll(".site-header, .dash-hero, .dash-body");
+    behind.forEach((element) => (element.inert = true));
+
+    const closePasswordModal = (event) => {
+      event.preventDefault();
+      passwordModal.remove();
+      behind.forEach((element) => (element.inert = false));
+      document.body.classList.remove("modal-open");
+      window.history.replaceState(null, "", "dashboard.php");
+    };
+
+    passwordModal.querySelectorAll("[data-close-password]").forEach((link) => {
+      link.addEventListener("click", closePasswordModal);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && passwordModal.isConnected) closePasswordModal(event);
+    });
+  }
+
   /* ---------- Destructive actions ---------- */
 
   document.querySelectorAll("form[data-confirm]").forEach((form) => {
