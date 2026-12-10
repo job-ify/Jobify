@@ -5,39 +5,84 @@
 
 "use strict";
 
+/* ---------- Server bootstrap (index.php → window.JOBIFY) ---------- */
+
+const BOOT = window.JOBIFY || null;
+const IS_LOGGED_IN = Boolean(BOOT && BOOT.user);
+const API = (BOOT && BOOT.endpoints) || null;
+
+async function apiPost(url, payload) {
+  const response = await fetch(url, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRF-Token": (BOOT && BOOT.csrf) || ""
+    },
+    body: JSON.stringify(payload)
+  });
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+
+  if (!response.ok || !data || !data.ok) {
+    const error = new Error((data && data.message) || "Κάτι πήγε στραβά. Δοκίμασε ξανά.");
+    error.status = response.status;
+    error.code = data && data.error;
+    throw error;
+  }
+
+  return data;
+}
+
 /* ---------- Domain constants ---------- */
 
-const SPECIALTIES = [
-  "Ηλεκτρολόγος",
-  "Ψυκτικός – Κλιματισμού",
-  "Μηχανικός Αυτοκινήτων",
-  "Βοηθός Νοσηλευτή",
-  "Τεχνικός Δικτύων & Υπολογιστών",
-  "Τεχνικός Ανελκυστήρων",
-  "Μηχανοτεχνίτης – Συγκολλητής",
-  "Αισθητικός – Κομμωτής"
-];
+const SPECIALTIES = (BOOT && Array.isArray(BOOT.specialties) && BOOT.specialties.length)
+  ? BOOT.specialties
+  : [
+      "Ηλεκτρολόγος",
+      "Ψυκτικός – Κλιματισμού",
+      "Μηχανικός Αυτοκινήτων",
+      "Βοηθός Νοσηλευτή",
+      "Τεχνικός Δικτύων & Υπολογιστών",
+      "Τεχνικός Ανελκυστήρων",
+      "Μηχανοτεχνίτης – Συγκολλητής",
+      "Αισθητικός – Κομμωτής"
+    ];
 
-const LOCATIONS = [
-  "Αθήνα",
-  "Θεσσαλονίκη",
-  "Σέρρες",
-  "Πάτρα",
-  "Λάρισα",
-  "Ηράκλειο"
-];
+const LOCATIONS = (BOOT && Array.isArray(BOOT.locations) && BOOT.locations.length)
+  ? BOOT.locations
+  : [
+      "Αθήνα",
+      "Θεσσαλονίκη",
+      "Σέρρες",
+      "Πάτρα",
+      "Λάρισα",
+      "Ηράκλειο"
+    ];
 
-const JOB_TYPES = [
-  { value: "Πλήρης", label: "Πλήρης απασχόληση" },
-  { value: "Μερική", label: "Μερική απασχόληση" },
-  { value: "Μαθητεία / Πρακτική", label: "Μαθητεία / Πρακτική" }
-];
+const JOB_TYPES = (BOOT && Array.isArray(BOOT.types) && BOOT.types.length)
+  ? BOOT.types.map((value) => ({
+      value,
+      label: (BOOT.typeLabels && BOOT.typeLabels[value]) || value
+    }))
+  : [
+      { value: "Πλήρης", label: "Πλήρης απασχόληση" },
+      { value: "Μερική", label: "Μερική απασχόληση" },
+      { value: "Μαθητεία / Πρακτική", label: "Μαθητεία / Πρακτική" }
+    ];
 
 const TONES = ["amber", "blue", "green", "rose", "violet", "cyan", "lime", "slate"];
 
 /* ---------- Mock data (8 αγγελίες ΕΠΑΛ) ---------- */
 
-const initialJobs = [
+const initialJobs = (BOOT && Array.isArray(BOOT.jobs) && BOOT.jobs.length)
+  ? BOOT.jobs
+  : [
   {
     id: "job-1",
     title: "Ηλεκτρολόγος Εγκαταστάσεων",
@@ -166,7 +211,7 @@ const state = {
 
 const STORAGE_KEY = "jobify:savedJobs";
 
-let savedIds = loadSavedJobs();
+let savedIds = IS_LOGGED_IN ? new Set((BOOT && BOOT.savedIds) || []) : loadSavedJobs();
 let activeJobId = null;
 let highlightJobId = null;
 
@@ -190,13 +235,6 @@ const els = {
   activeFilters: document.getElementById("activeFilters"),
   savedToggle: document.getElementById("savedToggle"),
   savedCount: document.getElementById("savedCount"),
-  guestAuthActions: document.getElementById("guestAuthActions"),
-  userAuthActions: document.getElementById("userAuthActions"),
-  authUserLink: document.getElementById("authUserLink"),
-  authUserAvatar: document.getElementById("authUserAvatar"),
-  authUserName: document.getElementById("authUserName"),
-  authUserEmail: document.getElementById("authUserEmail"),
-  logoutButton: document.getElementById("logoutButton"),
   heroJobs: document.getElementById("heroJobs"),
   liveCount: document.getElementById("liveCount"),
   statJobs: document.getElementById("statJobs"),
@@ -211,6 +249,7 @@ const els = {
   applySpecialty: document.getElementById("applySpecialty"),
   applyLicense: document.getElementById("applyLicense"),
   applyDriving: document.getElementById("applyDriving"),
+  applySubmit: document.getElementById("applySubmit"),
   applyJobTitle: document.getElementById("applyJobTitle"),
   applyJobCompany: document.getElementById("applyJobCompany"),
   applyJobLocation: document.getElementById("applyJobLocation"),
@@ -312,101 +351,6 @@ function persistSavedJobs() {
     /* Storage may be unavailable (private mode). Saving stays in-memory. */
   }
 }
-
-/* ---------- Authentication state ---------- */
-
-const AUTH_STORAGE_KEY = "jobify:authUser";
-
-function getAuthUser() {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    if (!raw) return null;
-
-    const data = JSON.parse(raw);
-    if (!data || typeof data !== "object") return null;
-
-    const name = typeof data.name === "string" ? data.name.trim() : "";
-    const email = typeof data.email === "string" ? data.email.trim() : "";
-    if (!name && !email) return null;
-
-    return { name: name || email.split("@")[0] || "Χρήστης", email };
-  } catch {
-    return null;
-  }
-}
-
-function setAuthUser(user) {
-  try {
-    if (!user) {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
-    } else {
-      localStorage.setItem(
-        AUTH_STORAGE_KEY,
-        JSON.stringify({
-          name: String(user.name ?? "").trim(),
-          email: String(user.email ?? "").trim()
-        })
-      );
-    }
-  } catch {
-    /* Storage may be unavailable (private mode); auth stays in memory. */
-  }
-
-  updateAuthUI();
-}
-
-function clearAuthUser() {
-  setAuthUser(null);
-}
-
-function updateAuthUI() {
-  const user = getAuthUser();
-  const isAuthenticated = Boolean(user);
-
-  /* Guest buttons and the user badge are mutually exclusive. */
-  els.guestAuthActions?.classList.toggle("hidden", isAuthenticated);
-  els.userAuthActions?.classList.toggle("hidden", !isAuthenticated);
-
-  if (!isAuthenticated) return;
-
-  const displayName = user.name || user.email;
-  const initial = displayName.trim().charAt(0).toLocaleUpperCase("el") || "Χ";
-
-  if (els.authUserName) els.authUserName.textContent = displayName;
-  if (els.authUserAvatar) els.authUserAvatar.textContent = initial;
-  if (els.authUserEmail) {
-    els.authUserEmail.textContent = user.email;
-    els.authUserEmail.hidden = !user.email;
-  }
-  if (els.authUserLink) {
-    const label = user.email ? `${displayName} · ${user.email}` : displayName;
-    els.authUserLink.setAttribute("aria-label", `Ο λογαριασμός μου — ${label}`);
-    els.authUserLink.title = label;
-  }
-}
-
-function logoutUser() {
-  clearAuthUser();
-  showToast({
-    title: "Αποσύνδεση",
-    message: "Αποσυνδεθήκατε από τον λογαριασμό σας.",
-    variant: "info",
-    duration: 4000
-  });
-
-  /* Destroy the PHP session as well, without leaving the board. */
-  if (window.fetch && window.location.protocol.startsWith("http")) {
-    window.fetch("logout.php", { method: "POST", credentials: "same-origin" }).catch(() => {});
-  }
-}
-
-/* Other pages can call these right after a login/register/logout action. */
-window.JobifyAuth = {
-  get: getAuthUser,
-  set: setAuthUser,
-  clear: clearAuthUser,
-  updateUI: updateAuthUI
-};
 
 /* ---------- Toasts ---------- */
 
@@ -764,35 +708,73 @@ function clearOneFilter(key) {
   renderJobs();
 }
 
-function toggleSavedJob(id) {
+function focusSavedButton(id) {
+  /* Re-rendering replaces the button, so restore keyboard focus deliberately. */
+  const target = els.jobsGrid?.querySelector(`[data-save-job="${id}"]`) || els.savedToggle;
+  target?.focus({ preventScroll: true });
+}
+
+async function toggleSavedJob(id) {
   const job = getJobById(id);
   if (!job) return;
 
-  if (savedIds.has(id)) {
-    savedIds.delete(id);
-    showToast({
-      title: "Αφαιρέθηκε από τις αποθηκευμένες",
-      message: `Η αγγελία «${job.title}» δεν βρίσκεται πλέον στη λίστα σου.`,
-      variant: "info",
-      duration: 4000
-    });
-  } else {
-    savedIds.add(id);
-    showToast({
-      title: "Αποθηκεύτηκε",
-      message: `Η αγγελία «${job.title}» προστέθηκε στις αποθηκευμένες σου.`,
-      variant: "success",
-      duration: 4000
-    });
-  }
+  const wasSaved = savedIds.has(id);
+  const willSave = !wasSaved;
 
+  /* Optimistic update: the heart responds instantly, then we confirm with the server. */
+  if (willSave) savedIds.add(id);
+  else savedIds.delete(id);
   persistSavedJobs();
   renderJobs();
+  focusSavedButton(id);
 
-  /* Re-rendering replaces the button, so restore keyboard focus deliberately. */
-  const refocusTarget =
-    els.jobsGrid.querySelector(`[data-save-job="${id}"]`) || els.savedToggle;
-  refocusTarget?.focus({ preventScroll: true });
+  if (!IS_LOGGED_IN) {
+    showToast({
+      title: willSave ? "Αποθηκεύτηκε" : "Αφαιρέθηκε από τις αποθηκευμένες",
+      message: willSave
+        ? `Η αγγελία «${job.title}» προστέθηκε στη συσκευή σου. Συνδέσου για να τη βλέπεις από παντού.`
+        : `Η αγγελία «${job.title}» δεν βρίσκεται πλέον στη λίστα σου.`,
+      variant: willSave ? "success" : "info",
+      duration: 5000
+    });
+    return;
+  }
+
+  try {
+    const data = await apiPost(API.saved, {
+      jobId: id,
+      action: willSave ? "add" : "remove"
+    });
+
+    if (Array.isArray(data.savedIds)) {
+      savedIds = new Set(data.savedIds);
+      persistSavedJobs();
+      renderJobs();
+      focusSavedButton(id);
+    }
+
+    showToast({
+      title: willSave ? "Αποθηκεύτηκε" : "Αφαιρέθηκε από τις αποθηκευμένες",
+      message: willSave
+        ? `Η αγγελία «${job.title}» προστέθηκε στη λίστα σου.`
+        : `Η αγγελία «${job.title}» δεν βρίσκεται πλέον στη λίστα σου.`,
+      variant: willSave ? "success" : "info",
+      duration: 4000
+    });
+  } catch (error) {
+    /* Roll back the optimistic change. */
+    if (wasSaved) savedIds.add(id);
+    else savedIds.delete(id);
+    persistSavedJobs();
+    renderJobs();
+    focusSavedButton(id);
+
+    showToast({
+      title: "Δεν αποθηκεύτηκε η αλλαγή",
+      message: error.message,
+      variant: "warning"
+    });
+  }
 }
 
 /* ---------- Modal management ---------- */
@@ -1005,9 +987,6 @@ function bindEvents() {
     if (!els.siteHeader.contains(event.target)) closeMobileNav();
   });
 
-  /* Auth: clear the session state and restore the guest actions at once */
-  els.logoutButton?.addEventListener("click", logoutUser);
-
   /* Open post modal from all CTA locations */
   document.querySelectorAll("[data-open-post]").forEach((button) => {
     button.addEventListener("click", openPostModal);
@@ -1046,7 +1025,7 @@ function bindEvents() {
   });
 
   /* Keep modals closed on orientation/resize if they overflow? Not needed. */
-  els.year.textContent = String(new Date().getFullYear());
+  if (els.year) els.year.textContent = String(new Date().getFullYear());
 }
 
 /* ---------- Form validation ---------- */
@@ -1167,6 +1146,11 @@ function openApplyModal(jobId) {
   els.applyFormView.hidden = false;
   els.applySuccess.hidden = true;
 
+  if (IS_LOGGED_IN) {
+    if (BOOT.user.fullName) els.applyName.value = BOOT.user.fullName;
+    if (BOOT.user.phone) els.applyPhone.value = BOOT.user.phone;
+  }
+
   els.applyJobTitle.textContent = job.title;
   els.applyJobCompany.textContent = job.company;
   els.applyJobLocation.textContent = job.location;
@@ -1189,31 +1173,79 @@ function closeApplyModal() {
   closeModal(els.applyModal);
 }
 
-function submitApply(event) {
+async function submitApply(event) {
   event.preventDefault();
   if (!validateApplyForm()) return;
 
   const job = getJobById(activeJobId);
   if (!job) return;
 
-  const applicantName = els.applyName.value.trim().split(/\s+/)[0] || "και καλή επιτυχία";
+  if (!API) {
+    showToast({
+      title: "Η αποστολή δεν είναι διαθέσιμη",
+      message: "Άνοιξε την εφαρμογή μέσω του τοπικού server (index.php) και δοκίμασε ξανά.",
+      variant: "warning"
+    });
+    return;
+  }
 
-  els.successJobTitle.textContent = job.title;
-  els.successCompany.textContent = job.company;
-  els.applyFormView.hidden = true;
-  els.applySuccess.hidden = false;
+  const submitButton = els.applySubmit;
+  const originalLabel = submitButton ? submitButton.innerHTML : "";
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = "Αποστολή…";
+  }
 
-  const dialog = els.applyModal.querySelector(".modal-dialog");
-  if (dialog) dialog.scrollTop = 0;
+  try {
+    await apiPost(API.apply, {
+      jobId: job.id,
+      name: els.applyName.value.trim(),
+      phone: els.applyPhone.value.trim(),
+      specialty: els.applySpecialty.value,
+      license: els.applyLicense.checked,
+      driving: els.applyDriving.checked
+    });
 
-  els.closeSuccess.focus({ preventScroll: true });
+    const applicantName = els.applyName.value.trim().split(/\s+/)[0] || "και καλή επιτυχία";
 
-  showToast({
-    title: "Η αίτησή σου στάλθηκε!",
-    message: `${applicantName}, η ${job.company} θα επικοινωνήσει μαζί σου για τη θέση «${job.title}». Καλή επιτυχία!`,
-    variant: "success",
-    duration: 7000
-  });
+    els.successJobTitle.textContent = job.title;
+    els.successCompany.textContent = job.company;
+    els.applyFormView.hidden = true;
+    els.applySuccess.hidden = false;
+
+    const dialog = els.applyModal.querySelector(".modal-dialog");
+    if (dialog) dialog.scrollTop = 0;
+
+    els.closeSuccess.focus({ preventScroll: true });
+
+    showToast({
+      title: "Η αίτησή σου στάλθηκε!",
+      message: `${applicantName}, η ${job.company} θα επικοινωνήσει μαζί σου για τη θέση «${job.title}». Καλή επιτυχία!`,
+      variant: "success",
+      duration: 7000
+    });
+  } catch (error) {
+    if (error.code === "already_applied") {
+      showToast({
+        title: "Έχεις ήδη κάνει αίτηση",
+        message: "Μπορείς να δεις την αίτηση και την κατάστασή της στον πίνακα του λογαριασμού σου.",
+        variant: "info",
+        duration: 6500
+      });
+      return;
+    }
+
+    showToast({
+      title: "Δεν στάλθηκε η αίτηση",
+      message: error.message,
+      variant: "warning"
+    });
+  } finally {
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.innerHTML = originalLabel;
+    }
+  }
 }
 
 /* ---------- Post a job flow ---------- */
@@ -1242,12 +1274,20 @@ function closePostModal() {
   closeModal(els.postModal);
 }
 
-function submitPost(event) {
+async function submitPost(event) {
   event.preventDefault();
   if (!validatePostForm()) return;
 
-  const newJob = {
-    id: `job-${Date.now()}`,
+  if (!API) {
+    showToast({
+      title: "Η δημοσίευση δεν είναι διαθέσιμη",
+      message: "Άνοιξε την εφαρμογή μέσω του τοπικού server (index.php) και δοκίμασε ξανά.",
+      variant: "warning"
+    });
+    return;
+  }
+
+  const payload = {
     title: els.postTitleInput.value.trim(),
     company: els.postCompany.value.trim(),
     location: els.postLocation.value,
@@ -1255,10 +1295,38 @@ function submitPost(event) {
     type: els.postType.value,
     salary: els.postSalary.value.trim() || "Κατόπιν συζήτησης",
     licenseRequired: els.postLicense.checked,
-    postedAt: "Μόλις τώρα",
     description: els.postDescription.value.trim(),
     urgent: els.postUrgent.checked
   };
+
+  const submitButton = els.postForm.querySelector('button[type="submit"]');
+  const originalLabel = submitButton ? submitButton.innerHTML : "";
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = "Δημοσίευση…";
+  }
+
+  let newJob = null;
+  try {
+    const data = await apiPost(API.jobs, payload);
+    newJob = data.job || {
+      ...payload,
+      id: `job-${Date.now()}`,
+      postedAt: "Μόλις τώρα"
+    };
+  } catch (error) {
+    showToast({
+      title: "Δεν δημοσιεύθηκε η αγγελία",
+      message: error.message,
+      variant: "warning"
+    });
+    return;
+  } finally {
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.innerHTML = originalLabel;
+    }
+  }
 
   jobs.unshift(newJob);
 
@@ -1322,6 +1390,22 @@ function bindFormEvents() {
 
 /* ---------- Init ---------- */
 
+function openFromQuery() {
+  const params = new URLSearchParams(window.location.search);
+
+  if (params.get("post") === "1") {
+    window.history.replaceState(null, "", window.location.pathname);
+    openPostModal();
+    return;
+  }
+
+  const jobId = params.get("job");
+  if (jobId && getJobById(jobId)) {
+    window.history.replaceState(null, "", window.location.pathname);
+    window.setTimeout(() => openApplyModal(jobId), 120);
+  }
+}
+
 function init() {
   populateSelects();
 
@@ -1331,20 +1415,7 @@ function init() {
   renderAll();
   bindEvents();
   bindFormEvents();
-
-  /* Authoritative auth render on load. */
-  updateAuthUI();
-
-  /* Keep the header in sync across tabs, bfcache returns and PHP redirects. */
-  window.addEventListener("storage", (event) => {
-    if (event.key === AUTH_STORAGE_KEY || event.key === null) updateAuthUI();
-  });
-  window.addEventListener("pageshow", updateAuthUI);
-  document.addEventListener("jobify:auth-changed", updateAuthUI);
+  openFromQuery();
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", init, { once: true });
-} else {
-  init();
-}
+init();

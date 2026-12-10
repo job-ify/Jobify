@@ -1,50 +1,563 @@
 <?php
 declare(strict_types=1);
-session_start();
 
-if (!isset($_SESSION['user_id'])) {
-    header('Location: login.php');
-    exit;
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/constants.php';
+require_once __DIR__ . '/includes/job-view.php';
+
+require_login();
+
+$user = current_user($pdo);
+if ($user === null) {
+    redirect('login.php');
 }
 
-$username = $_SESSION['username'] ?? 'Χρήστης';
-$email = $_SESSION['email'] ?? '';
-$jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
-?>
-<!DOCTYPE html>
-<html lang="el">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Πίνακας ελέγχου | Jobify</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body class="auth-page">
-    <main class="auth-container">
-        <div class="auth-card auth-dashboard-card">
-            <a class="auth-back" href="index.html">← Επιστροφή στην αρχική</a>
-            <h1>Καλώς ήρθατε, <?php echo htmlspecialchars($username, ENT_QUOTES, 'UTF-8'); ?>!</h1>
-            <p class="auth-subtitle">Έχετε συνδεθεί με επιτυχία στον λογαριασμό σας.</p>
+$userId = (int) $user['id'];
+$errors = [];
+$old = [];
 
-            <div class="auth-actions">
-                <a href="index.html" class="auth-btn auth-btn-secondary">Μετάβαση στην αρχική</a>
-                <form method="post" action="logout.php">
-                    <button type="submit" class="auth-btn auth-btn-danger">Αποσύνδεση</button>
-                </form>
-            </div>
-        </div>
-    </main>
+/* --------------------------------------------------------------------------
+   POST actions (PRG)
+   -------------------------------------------------------------------------- */
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_csrf($_POST['csrf'] ?? null);
+    $action = (string) ($_POST['action'] ?? '');
 
-    <script>
-        /* Mirror the PHP session to localStorage so index.html can render the authenticated header. */
-        try {
-            localStorage.setItem('jobify:authUser', JSON.stringify({
-                name: <?php echo json_encode($username, $jsonFlags); ?>,
-                email: <?php echo json_encode($email, $jsonFlags); ?>
-            }));
-        } catch (error) {
-            /* Storage unavailable: the PHP session still remains the source of truth. */
+    if ($action === 'update_profile') {
+        $old = [
+            'full_name' => trim((string) ($_POST['full_name'] ?? '')),
+            'email' => trim((string) ($_POST['email'] ?? '')),
+            'phone' => trim((string) ($_POST['phone'] ?? '')),
+            'specialty' => (string) ($_POST['specialty'] ?? ''),
+            'city' => (string) ($_POST['city'] ?? ''),
+        ];
+
+        if (mb_strlen($old['full_name']) < 3 || mb_strlen($old['full_name']) > 100) {
+            $errors['full_name'] = 'Γράψε το ονοματεπώνυμό σου (3–100 χαρακτήρες).';
         }
-    </script>
-</body>
-</html>
+
+        if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($old['email']) > 100) {
+            $errors['email'] = 'Γράψε μια έγκυρη διεύθυνση email.';
+        } else {
+            $check = $pdo->prepare('SELECT id FROM users WHERE email = :email AND id <> :id LIMIT 1');
+            $check->execute([':email' => $old['email'], ':id' => $userId]);
+            if ($check->fetch()) {
+                $errors['email'] = 'Το email χρησιμοποιείται ήδη από άλλον λογαριασμό.';
+            }
+        }
+
+        $phone = null;
+        if ($old['phone'] !== '') {
+            $phone = normalize_phone($old['phone']);
+            if (strlen($phone) !== 10) {
+                $errors['phone'] = 'Το τηλέφωνο πρέπει να έχει 10 ψηφία.';
+            }
+        }
+
+        if ($old['specialty'] !== '' && !in_array($old['specialty'], JOBIFY_SPECIALTIES, true)) {
+            $errors['specialty'] = 'Άγνωστη ειδικότητα.';
+        }
+
+        if ($old['city'] !== '' && !in_array($old['city'], JOBIFY_LOCATIONS, true)) {
+            $errors['city'] = 'Άγνωστη περιοχή.';
+        }
+
+        if ($errors === []) {
+            $update = $pdo->prepare('UPDATE users
+                SET full_name = :full_name, email = :email, phone = :phone, specialty = :specialty, city = :city
+                WHERE id = :id');
+            $update->execute([
+                ':full_name' => $old['full_name'],
+                ':email' => $old['email'],
+                ':phone' => $phone,
+                ':specialty' => $old['specialty'] !== '' ? $old['specialty'] : null,
+                ':city' => $old['city'] !== '' ? $old['city'] : null,
+                ':id' => $userId,
+            ]);
+
+            $_SESSION['email'] = $old['email'];
+            $_SESSION['full_name'] = $old['full_name'];
+            flash('success', 'Το προφίλ σου ενημερώθηκε με επιτυχία.');
+            redirect('dashboard.php#profile');
+        }
+    }
+
+    if ($action === 'change_password') {
+        $currentPassword = (string) ($_POST['current_password'] ?? '');
+        $newPassword = (string) ($_POST['new_password'] ?? '');
+        $confirmPassword = (string) ($_POST['confirm_password'] ?? '');
+
+        $passwordErrors = [];
+        if ($currentPassword === '') {
+            $passwordErrors[] = 'Συμπλήρωσε τον τρέχοντα κωδικό σου.';
+        }
+        if (strlen($newPassword) < 6) {
+            $passwordErrors[] = 'Ο νέος κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.';
+        }
+        if ($newPassword !== $confirmPassword) {
+            $passwordErrors[] = 'Οι νέοι κωδικοί δεν ταιριάζουν.';
+        }
+
+        if ($passwordErrors === []) {
+            $stmt = $pdo->prepare('SELECT password FROM users WHERE id = :id LIMIT 1');
+            $stmt->execute([':id' => $userId]);
+            $hash = (string) $stmt->fetchColumn();
+
+            if (!password_verify($currentPassword, $hash)) {
+                $passwordErrors[] = 'Ο τρέχων κωδικός δεν είναι σωστός.';
+            }
+        }
+
+        if ($passwordErrors === []) {
+            $update = $pdo->prepare('UPDATE users SET password = :password WHERE id = :id');
+            $update->execute([
+                ':password' => password_hash($newPassword, PASSWORD_DEFAULT),
+                ':id' => $userId,
+            ]);
+
+            session_regenerate_id(true);
+            flash('success', 'Ο κωδικός πρόσβασης άλλαξε.');
+            redirect('dashboard.php#security');
+        }
+
+        $errors['password'] = $passwordErrors;
+    }
+
+    if ($action === 'unsave') {
+        $jobId = (string) ($_POST['job_id'] ?? '');
+        $delete = $pdo->prepare('DELETE FROM saved_jobs WHERE user_id = :user_id AND job_id = :job_id');
+        $delete->execute([':user_id' => $userId, ':job_id' => $jobId]);
+
+        flash('info', 'Η αγγελία αφαιρέθηκε από τις αποθηκευμένες.');
+        redirect('dashboard.php#saved');
+    }
+
+    if ($action === 'withdraw_application') {
+        $applicationId = (int) ($_POST['application_id'] ?? 0);
+        $delete = $pdo->prepare('DELETE FROM applications WHERE id = :id AND user_id = :user_id');
+        $delete->execute([':id' => $applicationId, ':user_id' => $userId]);
+
+        flash('info', 'Η αίτηση αποσύρθηκε.');
+        redirect('dashboard.php#applications');
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Data
+   -------------------------------------------------------------------------- */
+$flashes = consume_flashes();
+$counts = dashboard_counts($pdo, $userId);
+
+$savedStmt = $pdo->prepare('SELECT j.*, s.created_at AS saved_at
+    FROM saved_jobs s
+    JOIN jobs j ON j.id = s.job_id
+    WHERE s.user_id = :user_id
+    ORDER BY s.created_at DESC');
+$savedStmt->execute([':user_id' => $userId]);
+$savedJobs = $savedStmt->fetchAll();
+
+$appsStmt = $pdo->prepare('SELECT a.*, j.title, j.company, j.location, j.type, j.specialty, j.salary
+    FROM applications a
+    JOIN jobs j ON j.id = a.job_id
+    WHERE a.user_id = :user_id
+    ORDER BY a.created_at DESC');
+$appsStmt->execute([':user_id' => $userId]);
+$applications = $appsStmt->fetchAll();
+
+$savedIds = array_column($savedJobs, 'id');
+$appliedIds = array_column($applications, 'job_id');
+
+$recommended = array_slice(array_values(array_filter(
+    fetch_jobs($pdo),
+    static fn (array $job): bool => !in_array($job['id'], $savedIds, true) && !in_array($job['id'], $appliedIds, true)
+)), 0, 3);
+
+$completeness = profile_completeness($user);
+
+$profile = [
+    'full_name' => $old['full_name'] ?? (string) ($user['full_name'] ?? ''),
+    'email' => $old['email'] ?? (string) $user['email'],
+    'phone' => $old['phone'] ?? (string) ($user['phone'] ?? ''),
+    'specialty' => $old['specialty'] ?? (string) ($user['specialty'] ?? ''),
+    'city' => $old['city'] ?? (string) ($user['city'] ?? ''),
+];
+
+$displayName = trim((string) ($user['full_name'] ?? '')) !== '' ? (string) $user['full_name'] : (string) $user['username'];
+$firstName = preg_split('/\s+/u', $displayName)[0] ?? $displayName;
+
+$statusMap = [
+    'pending' => ['label' => 'Σε αναμονή', 'class' => 'is-pending'],
+    'reviewed' => ['label' => 'Εξετάζεται', 'class' => 'is-review'],
+    'accepted' => ['label' => 'Έγινε δεκτή', 'class' => 'is-accepted'],
+    'rejected' => ['label' => 'Απορρίφθηκε', 'class' => 'is-rejected'],
+];
+
+/* --------------------------------------------------------------------------
+   View helpers
+   -------------------------------------------------------------------------- */
+function dash_logo(array $job): string
+{
+    return '<span class="company-logo" data-tone="' . e(job_tone((string) $job['specialty'])) . '" aria-hidden="true">'
+        . e(job_initials((string) $job['company'])) . '</span>';
+}
+
+function dash_badges(array $job, ?array $status = null): string
+{
+    $type = job_type_badge((string) $job['type']);
+    $html = '<div class="job-badges">';
+    $html .= '<span class="badge ' . e($type['class']) . '"><svg class="icon" aria-hidden="true"><use href="#' . e($type['icon']) . '"></use></svg> ' . e($type['label']) . '</span>';
+
+    if (!empty($job['urgent'])) {
+        $html .= '<span class="badge badge--blue"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg> Άμεση πρόσληψη</span>';
+    }
+    if (!empty($job['license_required'])) {
+        $html .= '<span class="badge badge--license"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg> Απαιτείται άδεια</span>';
+    }
+    if ($status !== null) {
+        $html .= '<span class="status-pill ' . e($status['class']) . '">' . e($status['label']) . '</span>';
+    }
+
+    return $html . '</div>';
+}
+
+$pageTitle = 'Ο πίνακας μου | Jobify';
+$pageDescription = 'Δες τις αιτήσεις, τις αποθηκευμένες αγγελίες και το προφίλ σου στο Jobify.';
+$navActive = 'dashboard';
+$bodyClass = 'dash-page';
+$showSiteFooter = false;
+$pageScripts = ['dashboard.js'];
+
+require __DIR__ . '/includes/header.php';
+?>
+
+<section class="dash-hero">
+  <div class="container dash-hero-inner">
+    <span class="avatar avatar--lg" aria-hidden="true"><?= e(avatar_initials($displayName, mb_strtoupper(mb_substr((string) $user['username'], 0, 2), 'UTF-8'))) ?></span>
+    <div class="dash-hero-copy">
+      <p class="dash-eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Ο λογαριασμός μου</p>
+      <h1><?= e(greeting()) ?>, <?= e($firstName) ?>.</h1>
+      <p>Δες πού έχεις κάνει αίτηση, κράτησε τις αγγελίες που σε ενδιαφέρουν και συμπλήρωσε το προφίλ σου για να ξεχωρίζεις.</p>
+      <div class="dash-hero-chips">
+        <span class="dash-chip"><svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg> Μέλος από <?= e(greek_date((string) $user['created_at'])) ?></span>
+        <span class="dash-chip"><svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg> <?= e($user['email']) ?></span>
+        <span class="dash-chip"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg> @<?= e($user['username']) ?></span>
+      </div>
+    </div>
+    <div class="dash-hero-actions">
+      <a class="btn btn-primary" href="index.php#jobs">
+        Αναζήτηση αγγελιών
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+      </a>
+      <a class="btn btn-outline-light" href="index.php?post=1">
+        <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+        Δημοσίευση αγγελίας
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="container dash-body">
+  <?php foreach ($flashes as $flash): ?>
+    <div class="flash flash--<?= e($flash['type']) ?>" role="status">
+      <svg class="icon" aria-hidden="true"><use href="#<?= $flash['type'] === 'error' ? 'i-close' : 'i-check' ?>"></use></svg>
+      <p><?= e($flash['message']) ?></p>
+      <button type="button" class="flash-close" aria-label="Κλείσιμο μηνύματος">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+  <?php endforeach; ?>
+
+  <div class="dash-stats">
+    <a class="dash-stat" href="#saved">
+      <span class="dash-stat-icon" data-tone="amber"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg></span>
+      <span class="dash-stat-value"><?= $counts['saved'] ?></span>
+      <span class="dash-stat-label">Αποθηκευμένες</span>
+    </a>
+    <a class="dash-stat" href="#applications">
+      <span class="dash-stat-icon" data-tone="blue"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg></span>
+      <span class="dash-stat-value"><?= $counts['applications'] ?></span>
+      <span class="dash-stat-label">Σύνολο αιτήσεων</span>
+    </a>
+    <a class="dash-stat" href="#applications">
+      <span class="dash-stat-icon" data-tone="slate"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg></span>
+      <span class="dash-stat-value"><?= $counts['pending'] ?></span>
+      <span class="dash-stat-label">Σε αναμονή</span>
+    </a>
+    <a class="dash-stat" href="#applications">
+      <span class="dash-stat-icon" data-tone="green"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>
+      <span class="dash-stat-value"><?= $counts['accepted'] ?></span>
+      <span class="dash-stat-label">Αποδεκτές</span>
+    </a>
+  </div>
+
+  <div class="dash-grid">
+    <div class="dash-main">
+      <!-- Αιτήσεις -->
+      <section class="dash-panel" id="applications" aria-labelledby="applicationsTitle">
+        <div class="dash-panel-head">
+          <div>
+            <p class="dash-panel-kicker">Δραστηριότητα</p>
+            <h2 id="applicationsTitle">Οι αιτήσεις μου</h2>
+          </div>
+          <span class="dash-count"><?= count($applications) ?></span>
+        </div>
+
+        <?php if ($applications === []): ?>
+          <div class="dash-empty">
+            <span class="dash-empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg></span>
+            <h3>Δεν έχεις κάνει αίτηση ακόμη</h3>
+            <p>Βρες μια θέση που σου ταιριάζει και κάνε αίτηση σε 30 δευτερόλεπτα — χωρίς βιογραφικό.</p>
+            <a class="btn btn-dark btn-sm" href="index.php#jobs">Δες τις αγγελίες</a>
+          </div>
+        <?php else: ?>
+          <div class="dash-list">
+            <?php foreach ($applications as $application): ?>
+              <?php $status = $statusMap[$application['status']] ?? $statusMap['pending']; ?>
+              <article class="dash-item">
+                <?= dash_logo($application) ?>
+                <div class="dash-item-main">
+                  <h3><a href="index.php?job=<?= e($application['job_id']) ?>"><?= e($application['title']) ?></a></h3>
+                  <p class="dash-item-meta"><?= e($application['company']) ?> · <?= e($application['location']) ?> · <?= e(JOBIFY_TYPE_LABELS[$application['type']] ?? $application['type']) ?></p>
+                  <p class="dash-item-date"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg> Υποβολή: <?= e(greek_date((string) $application['created_at'])) ?></p>
+                </div>
+                <div class="dash-item-side">
+                  <span class="status-pill <?= e($status['class']) ?>"><?= e($status['label']) ?></span>
+                  <form method="post" data-confirm="Να αποσύρεις την αίτηση για «<?= e($application['title']) ?>»; Η ενέργεια δεν αναιρείται.">
+                    <?= csrf_input() ?>
+                    <input type="hidden" name="action" value="withdraw_application">
+                    <input type="hidden" name="application_id" value="<?= (int) $application['id'] ?>">
+                    <button type="submit" class="dash-link-danger">Απόσυρση</button>
+                  </form>
+                </div>
+              </article>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
+      </section>
+
+      <!-- Αποθηκευμένες -->
+      <section class="dash-panel" id="saved" aria-labelledby="savedTitle">
+        <div class="dash-panel-head">
+          <div>
+            <p class="dash-panel-kicker">Η λίστα σου</p>
+            <h2 id="savedTitle">Αποθηκευμένες αγγελίες</h2>
+          </div>
+          <span class="dash-count"><?= count($savedJobs) ?></span>
+        </div>
+
+        <?php if ($savedJobs === []): ?>
+          <div class="dash-empty">
+            <span class="dash-empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg></span>
+            <h3>Καμία αποθηκευμένη αγγελία</h3>
+            <p>Πάτησε το εικονίδιο σελιδοδείκτη σε μια αγγελία στην αρχική σελίδα και θα τη βρεις εδώ.</p>
+            <a class="btn btn-dark btn-sm" href="index.php#jobs">Αναζήτηση αγγελιών</a>
+          </div>
+        <?php else: ?>
+          <div class="dash-list">
+            <?php foreach ($savedJobs as $job): ?>
+              <article class="dash-item">
+                <?= dash_logo($job) ?>
+                <div class="dash-item-main">
+                  <h3><a href="index.php?job=<?= e($job['id']) ?>"><?= e($job['title']) ?></a></h3>
+                  <p class="dash-item-meta"><?= e($job['company']) ?> · <?= e($job['location']) ?> · <?= e($job['salary']) ?></p>
+                  <?= dash_badges($job) ?>
+                </div>
+                <div class="dash-item-side">
+                  <?php if (in_array($job['id'], $appliedIds, true)): ?>
+                    <span class="mini-note"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Έχεις κάνει αίτηση</span>
+                  <?php else: ?>
+                    <a class="btn btn-primary btn-sm" href="index.php?job=<?= e($job['id']) ?>">Άμεση αίτηση</a>
+                  <?php endif; ?>
+                  <form method="post" data-confirm="Να αφαιρέσεις την αγγελία «<?= e($job['title']) ?>» από τις αποθηκευμένες;">
+                    <?= csrf_input() ?>
+                    <input type="hidden" name="action" value="unsave">
+                    <input type="hidden" name="job_id" value="<?= e($job['id']) ?>">
+                    <button type="submit" class="icon-btn icon-btn--danger" aria-label="Αφαίρεση από τις αποθηκευμένες">
+                      <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+                    </button>
+                  </form>
+                </div>
+              </article>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
+      </section>
+
+      <!-- Προτεινόμενες -->
+      <?php if ($recommended !== []): ?>
+        <section class="dash-panel" id="recommended" aria-labelledby="recommendedTitle">
+          <div class="dash-panel-head">
+            <div>
+              <p class="dash-panel-kicker">Για εσένα</p>
+              <h2 id="recommendedTitle">Προτεινόμενες θέσεις</h2>
+            </div>
+            <a class="dash-panel-link" href="index.php#jobs">Όλες οι αγγελίες <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+          </div>
+          <div class="dash-list">
+            <?php foreach ($recommended as $job): ?>
+              <article class="dash-item">
+                <?= dash_logo($job) ?>
+                <div class="dash-item-main">
+                  <h3><a href="index.php?job=<?= e($job['id']) ?>"><?= e($job['title']) ?></a></h3>
+                  <p class="dash-item-meta"><?= e($job['company']) ?> · <?= e($job['location']) ?> · <?= e($job['salary']) ?></p>
+                  <?= dash_badges($job) ?>
+                </div>
+                <div class="dash-item-side">
+                  <a class="btn btn-ghost btn-sm" href="index.php?job=<?= e($job['id']) ?>">Δες θέση</a>
+                </div>
+              </article>
+            <?php endforeach; ?>
+          </div>
+        </section>
+      <?php endif; ?>
+    </div>
+
+    <aside class="dash-side">
+      <!-- Προφίλ -->
+      <section class="dash-panel" id="profile" aria-labelledby="profileTitle">
+        <div class="dash-panel-head">
+          <div>
+            <p class="dash-panel-kicker">Τα στοιχεία σου</p>
+            <h2 id="profileTitle">Το προφίλ μου</h2>
+          </div>
+          <span class="dash-count"><?= $completeness ?>%</span>
+        </div>
+
+        <div class="completeness">
+          <div class="completeness-head">
+            <span>Ολοκλήρωση προφίλ</span>
+            <strong><?= $completeness ?>%</strong>
+          </div>
+          <div class="completeness-track" role="progressbar" aria-valuenow="<?= $completeness ?>" aria-valuemin="0" aria-valuemax="100">
+            <span style="width:<?= $completeness ?>%"></span>
+          </div>
+          <?php if ($completeness < 100): ?>
+            <p>Συμπλήρωσε όλα τα πεδία για να ξεχωρίζεις στις αιτήσεις σου.</p>
+          <?php else: ?>
+            <p class="completeness-done"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Το προφίλ σου είναι πλήρες.</p>
+          <?php endif; ?>
+        </div>
+
+        <form method="post" class="dash-form" action="dashboard.php#profile" novalidate>
+          <?= csrf_input() ?>
+          <input type="hidden" name="action" value="update_profile">
+
+          <div class="form-field<?= isset($errors['full_name']) ? ' has-error' : '' ?>">
+            <label for="fullName">Ονοματεπώνυμο</label>
+            <input class="form-control" type="text" id="fullName" name="full_name" value="<?= e($profile['full_name']) ?>" autocomplete="name" maxlength="100" required>
+            <p class="field-error"><?= e($errors['full_name'] ?? '') ?></p>
+          </div>
+
+          <div class="form-field<?= isset($errors['email']) ? ' has-error' : '' ?>">
+            <label for="profileEmail">Email</label>
+            <input class="form-control" type="email" id="profileEmail" name="email" value="<?= e($profile['email']) ?>" autocomplete="email" maxlength="100" required>
+            <p class="field-error"><?= e($errors['email'] ?? '') ?></p>
+          </div>
+
+          <div class="form-field<?= isset($errors['phone']) ? ' has-error' : '' ?>">
+            <label for="profilePhone">Τηλέφωνο</label>
+            <input class="form-control" type="tel" id="profilePhone" name="phone" value="<?= e($profile['phone']) ?>" autocomplete="tel" inputmode="tel" placeholder="π.χ. 691 234 5678">
+            <p class="field-error"><?= e($errors['phone'] ?? '') ?></p>
+          </div>
+
+          <div class="form-field<?= isset($errors['specialty']) ? ' has-error' : '' ?>">
+            <label for="profileSpecialty">Ειδικότητα ΕΠΑΛ</label>
+            <select class="form-control" id="profileSpecialty" name="specialty">
+              <option value="">Επίλεξε ειδικότητα</option>
+              <?php foreach (JOBIFY_SPECIALTIES as $specialty): ?>
+                <option value="<?= e($specialty) ?>"<?= $profile['specialty'] === $specialty ? ' selected' : '' ?>><?= e($specialty) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <p class="field-error"><?= e($errors['specialty'] ?? '') ?></p>
+          </div>
+
+          <div class="form-field<?= isset($errors['city']) ? ' has-error' : '' ?>">
+            <label for="profileCity">Περιοχή</label>
+            <select class="form-control" id="profileCity" name="city">
+              <option value="">Επίλεξε περιοχή</option>
+              <?php foreach (JOBIFY_LOCATIONS as $city): ?>
+                <option value="<?= e($city) ?>"<?= $profile['city'] === $city ? ' selected' : '' ?>><?= e($city) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <p class="field-error"><?= e($errors['city'] ?? '') ?></p>
+          </div>
+
+          <button class="btn btn-primary btn-block" type="submit">
+            <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+            Αποθήκευση αλλαγών
+          </button>
+        </form>
+      </section>
+
+      <!-- Ασφάλεια -->
+      <section class="dash-panel" id="security" aria-labelledby="securityTitle">
+        <div class="dash-panel-head">
+          <div>
+            <p class="dash-panel-kicker">Ασφάλεια</p>
+            <h2 id="securityTitle">Αλλαγή κωδικού</h2>
+          </div>
+          <span class="dash-panel-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg></span>
+        </div>
+
+        <?php if (isset($errors['password'])): ?>
+          <div class="flash flash--error flash--inline" role="alert">
+            <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+            <div>
+              <?php foreach ($errors['password'] as $passwordError): ?>
+                <p><?= e($passwordError) ?></p>
+              <?php endforeach; ?>
+            </div>
+          </div>
+        <?php endif; ?>
+
+        <form method="post" class="dash-form" action="dashboard.php#security" novalidate>
+          <?= csrf_input() ?>
+          <input type="hidden" name="action" value="change_password">
+
+          <div class="form-field">
+            <label for="currentPassword">Τρέχων κωδικός</label>
+            <input class="form-control" type="password" id="currentPassword" name="current_password" autocomplete="current-password" required>
+          </div>
+
+          <div class="form-field">
+            <label for="newPassword">Νέος κωδικός</label>
+            <input class="form-control" type="password" id="newPassword" name="new_password" autocomplete="new-password" minlength="6" required>
+            <p class="field-hint">Τουλάχιστον 6 χαρακτήρες.</p>
+          </div>
+
+          <div class="form-field">
+            <label for="confirmPassword">Επιβεβαίωση νέου κωδικού</label>
+            <input class="form-control" type="password" id="confirmPassword" name="confirm_password" autocomplete="new-password" required>
+          </div>
+
+          <button class="btn btn-dark btn-block" type="submit">Αλλαγή κωδικού</button>
+        </form>
+      </section>
+
+      <!-- Στοιχεία λογαριασμού -->
+      <section class="dash-panel dash-account" aria-labelledby="accountTitle">
+        <div class="dash-panel-head">
+          <div>
+            <p class="dash-panel-kicker">Λογαριασμός</p>
+            <h2 id="accountTitle">Στοιχεία σύνδεσης</h2>
+          </div>
+        </div>
+        <dl class="account-list">
+          <div><dt>Όνομα χρήστη</dt><dd>@<?= e($user['username']) ?></dd></div>
+          <div><dt>Email</dt><dd><?= e($user['email']) ?></dd></div>
+          <div><dt>Μέλος από</dt><dd><?= e(greek_date((string) $user['created_at'])) ?></dd></div>
+        </dl>
+        <form method="post" action="logout.php">
+          <?= csrf_input() ?>
+          <button class="btn btn-ghost btn-block" type="submit">
+            <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
+            Αποσύνδεση
+          </button>
+        </form>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<?php require __DIR__ . '/includes/footer.php';

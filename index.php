@@ -1,42 +1,306 @@
-<?php include 'includes/header.php'; ?>
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/constants.php';
+require_once __DIR__ . '/includes/job-view.php';
 
-<section class="hero">
+$allJobs = fetch_jobs($pdo);
+$jobCount = count($allJobs);
+$cityCount = count(array_unique(array_column($allJobs, 'location')));
+$authUser = current_user($pdo);
 
-    <div class="hero-content">
+$navActive = 'jobs';
+$loadAppJs = true;
+$showSiteFooter = true;
+$pageTitle = 'Jobify — Αγγελίες εργασίας & μαθητείας για αποφοίτους ΕΠΑΛ';
+$pageDescription = 'Βρες δουλειά ή μαθητεία στην ειδικότητά σου. Αγγελίες από τεχνικά συνεργεία, εργοστάσια και επιχειρήσεις σε όλη την Ελλάδα. Άμεση αίτηση, χωρίς βιογραφικό.';
+$headExtra = <<<HTML
+  <meta property="og:title" content="Jobify — Δουλειά και μαθητεία για αποφοίτους ΕΠΑΛ">
+  <meta property="og:description" content="Αληθινές τεχνικές θέσεις σε όλη την Ελλάδα. Κάνε αίτηση σε 30 δευτερόλεπτα, χωρίς CV.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="el_GR">
+HTML;
 
-        <h1>
-            Βρες την ιδανική εργασία μετά το ΕΠΑΛ
-        </h1>
+$appData = [
+    'user' => $authUser !== null ? [
+        'id' => (int) $authUser['id'],
+        'username' => (string) $authUser['username'],
+        'fullName' => (string) ($authUser['full_name'] ?? ''),
+        'specialty' => (string) ($authUser['specialty'] ?? ''),
+        'city' => (string) ($authUser['city'] ?? ''),
+        'phone' => (string) ($authUser['phone'] ?? ''),
+    ] : null,
+    'csrf' => csrf_token(),
+    'savedIds' => $authUser !== null ? saved_job_ids($pdo, (int) $authUser['id']) : [],
+    'jobs' => array_map('job_to_client', $allJobs),
+    'specialties' => JOBIFY_SPECIALTIES,
+    'locations' => JOBIFY_LOCATIONS,
+    'types' => JOBIFY_TYPES,
+    'typeLabels' => JOBIFY_TYPE_LABELS,
+    'endpoints' => [
+        'saved' => 'api/saved-jobs.php',
+        'apply' => 'api/applications.php',
+        'jobs' => 'api/jobs.php',
+    ],
+];
 
-        <p>
-            Modern opportunities for graduates across Greece.
-        </p>
+require __DIR__ . '/includes/header.php';
+?>
 
-        <form class="search-bar" action="jobs.php">
 
-            <input type="text" name="search"
-                placeholder="Search jobs...">
 
-            <button type="submit">
-                Search
+
+
+
+    <section class="hero" id="top" aria-labelledby="heroTitle">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="hero-eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Αποκλειστικά για αποφοίτους ΕΠΑΛ</p>
+          <h1 id="heroTitle">
+            Βρες δουλειά ή μαθητεία στην ειδικότητά σου —
+            <span class="hero-highlight">χωρίς βαρετά βιογραφικά</span>
+          </h1>
+          <p class="hero-lede">
+            Πραγματικές θέσεις από συνεργεία, εργοστάσια και επιχειρήσεις σε όλη την Ελλάδα.
+            Φίλτραρε με βάση αυτό που ξέρεις και κάνε αίτηση σε 30 δευτερόλεπτα.
+          </p>
+          <ul class="hero-checks" aria-label="Πλεονεκτήματα πλατφόρμας">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Χωρίς βιογραφικό</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Χωρίς λογαριασμό</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Δωρεάν για απόφοιτους</li>
+          </ul>
+          <div class="hero-stats">
+            <div class="stat">
+              <strong id="statJobs"><?= $jobCount ?></strong>
+              <span>ενεργές αγγελίες</span>
+            </div>
+            <div class="stat">
+              <strong id="statCities"><?= $cityCount ?></strong>
+              <span>πόλεις σε όλη την Ελλάδα</span>
+            </div>
+            <div class="stat">
+              <strong>30″</strong>
+              <span>για μια αίτηση</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="hero-aside" aria-label="Πρόσφατες αγγελίες">
+          <div class="live-board">
+            <div class="live-board-head">
+              <div>
+                <p class="live-kicker"><span class="pulse-dot" aria-hidden="true"></span> Ζωντανά τώρα</p>
+                <h2>Νέες θέσεις κοντά σου</h2>
+              </div>
+              <span class="live-count" id="liveCount"><?= $jobCount ?></span>
+            </div>
+            <div class="live-jobs" id="heroJobs"></div>
+            <div class="live-board-foot">
+              <span>Ενημερώνεται σε πραγματικό χρόνο</span>
+              <a href="#jobs">Δες όλες <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+            </div>
+          </div>
+          <div class="floating-badge" aria-hidden="true">
+            <span class="floating-badge-icon"><svg class="icon"><use href="#i-zap"></use></svg></span>
+            <span><strong>Άμεση αίτηση</strong><small>σε 30 δευτερόλεπτα</small></span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="search-wrap" aria-labelledby="searchHeading">
+      <div class="container">
+        <div class="search-panel">
+          <form class="search-form" id="filterForm">
+            <div class="search-form-top">
+              <p class="search-eyebrow" id="searchHeading">
+                <span class="pulse-dot" aria-hidden="true"></span> Έξυπνη αναζήτηση
+              </p>
+              <p class="search-hint">Τα αποτελέσματα φιλτράρονται ζωντανά</p>
+            </div>
+
+            <div class="search-fields">
+              <div class="field field-keyword">
+                <label for="keyword">Λέξη-κλειδί</label>
+                <div class="input-shell">
+                  <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                  <input type="search" id="keyword" name="keyword" placeholder="π.χ. ηλεκτρολόγος, κλιματισμός…" autocomplete="off">
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="specialtyFilter">Ειδικότητα ΕΠΑΛ</label>
+                <div class="select-shell">
+                  <svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg>
+                  <select id="specialtyFilter" name="specialty">
+                    <option value="">Όλες οι ειδικότητες</option>
+                  </select>
+                  <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="locationFilter">Περιοχή</label>
+                <div class="select-shell">
+                  <svg class="icon" aria-hidden="true"><use href="#i-pin"></use></svg>
+                  <select id="locationFilter" name="location">
+                    <option value="">Όλη η Ελλάδα</option>
+                  </select>
+                  <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                </div>
+              </div>
+
+              <div class="field field-toggle">
+                <span class="field-label" id="apprenticeshipLabel">Τύπος απασχόλησης</span>
+                <label class="switch" for="apprenticeshipToggle">
+                  <input type="checkbox" id="apprenticeshipToggle" name="apprenticeship" aria-describedby="apprenticeshipLabel">
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span class="switch-text">Μόνο Μαθητεία / Πρακτική</span>
+                </label>
+              </div>
+
+              <button class="btn btn-primary search-submit" type="submit">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                Αναζήτηση
+              </button>
+            </div>
+
+            <div class="search-extras">
+              <div class="quick-searches">
+                <span class="quick-label">Δημοφιλείς:</span>
+                <div class="quick-chips">
+                  <button type="button" class="chip-btn" data-quick-filter="specialty" data-quick-value="Ηλεκτρολόγος">Ηλεκτρολόγος</button>
+                  <button type="button" class="chip-btn" data-quick-filter="specialty" data-quick-value="Ψυκτικός – Κλιματισμού">Ψυκτικός</button>
+                  <button type="button" class="chip-btn" data-quick-filter="apprenticeship" data-quick-value="">Μαθητεία</button>
+                  <button type="button" class="chip-btn" data-quick-filter="location" data-quick-value="Αθήνα">Αθήνα</button>
+                </div>
+              </div>
+              <p class="secure-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Δωρεάν για απόφοιτους — χωρίς εγγραφή</p>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="jobs-section" id="jobs" aria-labelledby="jobsTitle">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-eyebrow"><span class="eyebrow-line" aria-hidden="true"></span> Ενεργές αγγελίες</p>
+            <h2 id="jobsTitle">Βρες την επόμενη θέση σου</h2>
+            <p class="section-sub">Επιλεγμένες θέσεις από επιχειρήσεις που προσλαμβάνουν τώρα. Φίλτραρε και κάνε αίτηση με ένα κλικ.</p>
+          </div>
+          <div class="feed-actions">
+            <button class="saved-btn" id="savedToggle" type="button" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg>
+              <span>Αποθηκευμένες</span>
+              <span class="saved-count" id="savedCount">0</span>
             </button>
+            <button class="btn btn-ghost" id="clearFilters" type="button" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+              Καθαρισμός φίλτρων
+            </button>
+          </div>
+        </div>
 
-        </form>
+        <div class="feed-meta">
+          <p class="results-count" aria-live="polite">
+            <strong id="resultCount"><?= $jobCount ?></strong>
+            <span id="resultLabel">αγγελίες</span>
+            <span class="results-sep" aria-hidden="true">·</span>
+            <span id="resultsNote">ενεργές σε όλη την Ελλάδα</span>
+          </p>
+          <p class="live-note"><span class="live-dot" aria-hidden="true"></span> Ενημερώνεται σε πραγματικό χρόνο</p>
+        </div>
 
-    </div>
+        <div class="active-filters" id="activeFilters" aria-label="Ενεργά φίλτρα" hidden></div>
 
-</section>
+        <div class="jobs-grid" id="jobsGrid"></div>
 
-<section class="featured-jobs">
+        <div class="empty-state" id="emptyState" hidden>
+          <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg></span>
+          <h3 id="emptyTitle">Δεν βρέθηκαν αγγελίες με αυτά τα κριτήρια</h3>
+          <p id="emptyText">Δοκίμασε να αφαιρέσεις κάποιο φίλτρο ή να αλλάξεις τη λέξη-κλειδί. Οι νέες αγγελίες εμφανίζονται καθημερινά.</p>
+          <button class="btn btn-dark" id="emptyReset" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-filter"></use></svg>
+            Καθαρισμός φίλτρων
+          </button>
+        </div>
 
-    <h2>Featured Jobs</h2>
+        <p class="feed-trust">
+          <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+          Κάθε αγγελία ελέγχεται από την ομάδα μας πριν δημοσιευθεί.
+        </p>
+      </div>
+    </section>
 
-    <div class="jobs-grid">
+    <section class="steps-section" aria-labelledby="stepsTitle">
+      <div class="container">
+        <div class="steps-header">
+          <p class="section-eyebrow"><span class="eyebrow-line" aria-hidden="true"></span> Πώς λειτουργεί</p>
+          <h2 id="stepsTitle">Τρία βήματα. Καμία γραφειοκρατία.</h2>
+        </div>
+        <div class="steps-grid">
+          <article class="step-card" data-step="01">
+            <span class="step-icon"><svg class="icon" aria-hidden="true"><use href="#i-filter"></use></svg></span>
+            <h3>Φίλτραρε έξυπνα</h3>
+            <p>Διάλεξε ειδικότητα, περιοχή και τύπο απασχόλησης. Βλέπεις μόνο θέσεις που έχουν νόημα για εσένα.</p>
+          </article>
+          <article class="step-card" data-step="02">
+            <span class="step-icon"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg></span>
+            <h3>Κάνε αίτηση σε 30″</h3>
+            <p>Μόνο όνομα, τηλέφωνο και τα βασικά σου προσόντα. Χωρίς CV, χωρίς λογαριασμό, χωρίς αναμονή.</p>
+          </article>
+          <article class="step-card" data-step="03">
+            <span class="step-icon"><svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg></span>
+            <h3>Μίλα απευθείας</h3>
+            <p>Η επιχείρηση σε καλεί στο κινητό σου. Χωρίς ενδιάμεσους, χωρίς χαμένες ημέρες.</p>
+          </article>
+        </div>
+      </div>
+    </section>
 
-        <!-- Dynamic Cards -->
+    <section class="employer-section" id="employers" aria-labelledby="employersTitle">
+      <div class="container">
+        <div class="employer-panel">
+          <div class="employer-copy">
+            <p class="section-eyebrow section-eyebrow--light"><span class="eyebrow-line" aria-hidden="true"></span> Για επιχειρήσεις</p>
+            <h2 id="employersTitle">Ψάχνεις άνθρωπο που ξέρει τη δουλειά;</h2>
+            <p class="employer-lede">Δημοσίευσε δωρεάν αγγελία και δέξου αιτήσεις από απόφοιτους ΕΠΑΛ με πραγματική εκπαίδευση στην ειδικότητα. Χωρίς μεσάζοντες και περιττά βιογραφικά.</p>
+            <ul class="employer-list">
+              <li><span class="check-dot"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span> Αγγελία έτοιμη σε 2 λεπτά — χωρίς λογιστήρια</li>
+              <li><span class="check-dot"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span> Στοχευμένο κοινό σε τεχνικές ειδικότητες</li>
+              <li><span class="check-dot"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span> Άμεση ειδοποίηση με κάθε αίτηση</li>
+            </ul>
+            <div class="employer-actions">
+              <button class="btn btn-primary" type="button" data-open-post>
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+                Δημοσίευση αγγελίας
+              </button>
+              <a class="btn btn-outline-light" href="#stepsTitle">Δες πώς λειτουργεί</a>
+            </div>
+          </div>
 
-    </div>
+          <aside class="employer-aside" aria-label="Μαρτυρία επιχείρησης">
+            <span class="quote-mark" aria-hidden="true">“</span>
+            <blockquote>
+              <p>Δημοσιεύσαμε την αγγελία το πρωί και μέχρι το απόγευμα είχαμε τρεις σοβαρές αιτήσεις. Ο ψυκτικός ξεκίνησε σε δύο ημέρες.</p>
+              <footer class="quote-author">
+                <span class="author-avatar" aria-hidden="true">ΘΚ</span>
+                <span>
+                  <strong>Θανάσης Κ.</strong>
+                  <small>Ιδιοκτήτης, ThermoCool · Θεσσαλονίκη</small>
+                </span>
+              </footer>
+            </blockquote>
+            <div class="employer-stats">
+              <div><strong>48 ώρες</strong><span>μέση πρώτη επικοινωνία</span></div>
+              <div><strong>0€</strong><span>κόστος δημοσίευσης</span></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
 
-</section>
-
-<?php include 'includes/footer.php'; ?>
+<?php require __DIR__ . '/includes/footer.php';

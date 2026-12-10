@@ -1,13 +1,11 @@
 <?php
 declare(strict_types=1);
-session_start();
-
-if (isset($_SESSION['user_id'])) {
-    header('Location: dashboard.php');
-    exit;
-}
-
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/includes/auth.php';
+
+if (is_logged_in()) {
+    redirect('dashboard.php');
+}
 
 $errors = [];
 $success = '';
@@ -17,11 +15,17 @@ if (isset($_GET['registered']) && $_GET['registered'] === '1') {
     $success = 'Η εγγραφή ολοκληρώθηκε με επιτυχία. Μπορείτε τώρα να συνδεθείτε.';
 }
 
+if (isset($_GET['logged_out']) && $_GET['logged_out'] === '1') {
+    $success = 'Αποσυνδεθήκατε με επιτυχία.';
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $identifier = trim($_POST['identifier'] ?? '');
     $password = $_POST['password'] ?? '';
 
-    if ($identifier === '' || $password === '') {
+    if (!csrf_valid($_POST['csrf'] ?? null)) {
+        $errors[] = 'Η συνεδρία έληξε. Δοκιμάστε ξανά.';
+    } elseif ($identifier === '' || $password === '') {
         $errors[] = 'Παρακαλώ συμπληρώστε όλα τα πεδία.';
     } else {
         $stmt = $pdo->prepare('SELECT id, username, email, password FROM users WHERE email = :identifier_email OR username = :identifier_username LIMIT 1');
@@ -37,8 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['username'] = $user['username'];
             $_SESSION['email'] = $user['email'];
 
-            header('Location: dashboard.php');
-            exit;
+            redirect('dashboard.php');
         } else {
             $errors[] = 'Μη έγκυρα στοιχεία σύνδεσης. Ελέγξτε το email/όνομα χρήστη και τον κωδικό.';
         }
@@ -52,17 +55,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Σύνδεση | Jobify</title>
     <link rel="stylesheet" href="style.css">
-    <?php if (isset($_GET['loggedout']) && $_GET['loggedout'] === '1'): ?>
-        <script>
-            /* Keep index.html in sync when the session was destroyed on the server. */
-            try { localStorage.removeItem('jobify:authUser'); } catch (error) {}
-        </script>
-    <?php endif; ?>
 </head>
 <body class="auth-page">
     <main class="auth-container">
         <div class="auth-card">
-            <a class="auth-back" href="index.html">← Επιστροφή στην αρχική</a>
+            <a class="auth-back" href="index.php">← Επιστροφή στην αρχική</a>
             <h1>Σύνδεση</h1>
             <p class="auth-subtitle">Εισάγετε τα στοιχεία σας για να συνεχίσετε.</p>
 
@@ -83,15 +80,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
 
             <form method="post" action="login.php" novalidate>
+                <?= csrf_input() ?>
                 <div class="auth-form-group">
                     <label for="identifier">Email ή όνομα χρήστη</label>
-                    <input type="text" id="identifier" name="identifier" placeholder="Εισάγετε email ή όνομα χρήστη" required
+                    <input type="text" id="identifier" name="identifier" placeholder="Εισάγετε email ή όνομα χρήστη" autocomplete="username" maxlength="100" required
                            value="<?php echo htmlspecialchars($identifier, ENT_QUOTES, 'UTF-8'); ?>">
                 </div>
 
                 <div class="auth-form-group">
                     <label for="password">Κωδικός πρόσβασης</label>
-                    <input type="password" id="password" name="password" placeholder="Εισάγετε κωδικό πρόσβασης" required>
+                    <input type="password" id="password" name="password" placeholder="Εισάγετε κωδικό πρόσβασης" autocomplete="current-password" required>
                 </div>
 
                 <button type="submit" class="auth-btn">Σύνδεση</button>
