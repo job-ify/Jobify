@@ -33,7 +33,7 @@
 
    Άνοιξε το <http://localhost:8000/index.php>.
 
-> Το project χρειάζεται PHP server. Αν ανοίξεις το `index.html` απευθείας, η εφαρμογή τρέχει με τα παλιά mock δεδομένα και χωρίς αποθήκευση.
+> Το project χρειάζεται PHP server. Το `index.html` απλώς ανακατευθύνει στο `index.php`.
 
 ## Ροή χρήσης
 
