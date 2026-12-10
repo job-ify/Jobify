@@ -1,0 +1,88 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/bootstrap.php';
+
+require_method('POST');
+require_csrf_header();
+$payload = request_payload();
+
+$jobId = (string) ($payload['jobId'] ?? '');
+$name = trim((string) ($payload['name'] ?? ''));
+$phoneRaw = trim((string) ($payload['phone'] ?? ''));
+$specialty = (string) ($payload['specialty'] ?? '');
+
+$check = $pdo->prepare('SELECT id FROM jobs WHERE id = :id LIMIT 1');
+$check->execute([':id' => $jobId]);
+if (!$check->fetch()) {
+    json_response(['ok' => false, 'error' => 'not_found', 'message' => 'Η αγγελία δεν βρέθηκε.'], 404);
+}
+
+$errors = [];
+if (mb_strlen($name) < 3 || mb_strlen($name) > 100) {
+    $errors['name'] = 'Συμπλήρωσε το ονοματεπώνυμό σου.';
+}
+
+$phone = normalize_phone($phoneRaw);
+if (strlen($phone) !== 10) {
+    $errors['phone'] = 'Γράψε ένα έγκυρο τηλέφωνο με 10 ψηφία.';
+}
+
+if (!in_array($specialty, JOBIFY_SPECIALTIES, true)) {
+    $errors['specialty'] = 'Επίλεξε την ειδικότητά σου.';
+}
+
+if ($errors !== []) {
+    json_response([
+        'ok' => false,
+        'error' => 'validation',
+        'message' => reset($errors),
+        'errors' => $errors,
+    ], 422);
+}
+
+$userId = current_user_id();
+
+$exists = $pdo->prepare('SELECT id FROM applications WHERE user_id = :user_id AND job_id = :job_id LIMIT 1');
+$exists->execute([':user_id' => $userId, ':job_id' => $jobId]);
+if ($exists->fetch()) {
+    json_response([
+        'ok' => false,
+        'error' => 'already_applied',
+        'message' => 'Έχεις ήδη κάνει αίτηση για αυτή τη θέση. Μπορείς να τη δεις στον πίνακα σου.',
+    ], 409);
+}
+
+try {
+    $insert = $pdo->prepare('INSERT INTO applications
+        (user_id, job_id, full_name, phone, specialty, has_license, has_driving_license)
+        VALUES (:user_id, :job_id, :full_name, :phone, :specialty, :has_license, :has_driving_license)');
+    $insert->execute([
+        ':user_id' => $userId,
+        ':job_id' => $jobId,
+        ':full_name' => $name,
+        ':phone' => $phone,
+        ':specialty' => $specialty,
+        ':has_license' => bool_field($payload, 'license') ? 1 : 0,
+        ':has_driving_license' => bool_field($payload, 'driving') ? 1 : 0,
+    ]);
+} catch (PDOException $exception) {
+    if ((string) $exception->getCode() === '23000') {
+        json_response([
+            'ok' => false,
+            'error' => 'already_applied',
+            'message' => 'Έχεις ήδη κάνει αίτηση για αυτή τη θέση.',
+        ], 409);
+    }
+
+    json_response(['ok' => false, 'error' => 'server_error', 'message' => 'Δεν ήταν δυνατή η υποβολή. Δοκίμασε ξανά.'], 500);
+}
+
+json_response([
+    'ok' => true,
+    'message' => 'Η αίτησή σου καταχωρήθηκε.',
+    'application' => [
+        'id' => (int) $pdo->lastInsertId(),
+        'jobId' => $jobId,
+    ],
+], 201);

@@ -1,6 +1,13 @@
 <?php
 declare(strict_types=1);
-session_start();
+
+require_once __DIR__ . '/includes/auth.php';
+
+/* Η αποσύνδεση γίνεται μόνο με POST + CSRF για να μην μπορεί να την προκαλέσει
+   εξωτερικός σύνδεσμος. */
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' || !csrf_valid($_POST['csrf'] ?? null)) {
+    redirect(is_logged_in() ? 'dashboard.php' : 'login.php');
+}
 
 $_SESSION = [];
 
@@ -19,5 +26,4 @@ if (ini_get('session.use_cookies')) {
 
 session_destroy();
 
-header('Location: login.php');
-exit;
+redirect('login.php?logged_out=1');

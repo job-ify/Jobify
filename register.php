@@ -1,13 +1,11 @@
 <?php
 declare(strict_types=1);
-session_start();
-
-if (isset($_SESSION['user_id'])) {
-    header('Location: dashboard.php');
-    exit;
-}
-
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/includes/auth.php';
+
+if (is_logged_in()) {
+    redirect('dashboard.php');
+}
 
 $errors = [];
 $success = '';
@@ -19,6 +17,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
     $confirm_password = $_POST['confirm_password'] ?? '';
+
+    if (!csrf_valid($_POST['csrf'] ?? null)) {
+        $errors[] = 'Η συνεδρία έληξε. Δοκιμάστε ξανά.';
+    }
 
     if ($username === '' || $email === '' || $password === '' || $confirm_password === '') {
         $errors[] = 'Όλα τα πεδία είναι υποχρεωτικά.';
@@ -61,8 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':password' => $hashedPassword,
             ]);
 
-            header('Location: login.php?registered=1');
-            exit;
+            redirect('login.php?registered=1');
         }
     }
 }
@@ -78,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body class="auth-page">
     <main class="auth-container">
         <div class="auth-card">
-            <a class="auth-back" href="index.html">← Επιστροφή στην αρχική</a>
+            <a class="auth-back" href="index.php">← Επιστροφή στην αρχική</a>
             <h1>Δημιουργία λογαριασμού</h1>
             <p class="auth-subtitle">Συμπληρώστε τα στοιχεία σας για να εγγραφείτε.</p>
 
@@ -93,26 +94,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
 
             <form method="post" action="register.php" novalidate>
+                <?= csrf_input() ?>
                 <div class="auth-form-group">
                     <label for="username">Όνομα χρήστη</label>
-                    <input type="text" id="username" name="username" placeholder="Εισάγετε όνομα χρήστη" required
+                    <input type="text" id="username" name="username" placeholder="Εισάγετε όνομα χρήστη" autocomplete="username" maxlength="50" required
                            value="<?php echo htmlspecialchars($username, ENT_QUOTES, 'UTF-8'); ?>">
                 </div>
 
                 <div class="auth-form-group">
                     <label for="email">Email</label>
-                    <input type="email" id="email" name="email" placeholder="Εισάγετε email" required
+                    <input type="email" id="email" name="email" placeholder="Εισάγετε email" autocomplete="email" maxlength="100" required
                            value="<?php echo htmlspecialchars($email, ENT_QUOTES, 'UTF-8'); ?>">
                 </div>
 
                 <div class="auth-form-group">
                     <label for="password">Κωδικός πρόσβασης</label>
-                    <input type="password" id="password" name="password" placeholder="Εισάγετε κωδικό πρόσβασης" required>
+                    <input type="password" id="password" name="password" placeholder="Εισάγετε κωδικό πρόσβασης" autocomplete="new-password" minlength="6" required>
                 </div>
 
                 <div class="auth-form-group">
                     <label for="confirm_password">Επιβεβαίωση κωδικού</label>
-                    <input type="password" id="confirm_password" name="confirm_password" placeholder="Επαναλάβετε τον κωδικό" required>
+                    <input type="password" id="confirm_password" name="confirm_password" placeholder="Επαναλάβετε τον κωδικό" autocomplete="new-password" minlength="6" required>
                 </div>
 
                 <button type="submit" class="auth-btn">Εγγραφή</button>

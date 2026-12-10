@@ -1,0 +1,11 @@
+# macOS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Τοπική διαμόρφωση (αν ποτέ χωριστούν τα credentials)
+config.local.php
+
+# Logs & uploads
+*.log
+uploads/
