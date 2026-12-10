@@ -55,6 +55,7 @@
 | `includes/header.php`, `includes/footer.php` | Κοινό layout |
 | `includes/auth.php` | Session, CSRF, flash, helpers |
 | `includes/icons.php` | SVG sprite |
+| `includes/modals.php` | Παράθυρα αίτησης & δημοσίευσης, ειδοποιήσεις |
 | `includes/constants.php` | Ειδικότητες, περιοχές, τύποι |
 | `includes/job-view.php` | Μορφοποίηση αγγελιών & στατιστικά |
 | `api/saved-jobs.php` | Toggle αποθήκευσης (JSON) |

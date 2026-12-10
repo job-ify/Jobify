@@ -57,6 +57,10 @@ $pageScripts = $pageScripts ?? [];
   </footer>
   <?php endif; ?>
 
+  <?php if ($loadAppJs): ?>
+    <?php require __DIR__ . '/modals.php'; ?>
+  <?php endif; ?>
+
   <?php if ($appData !== null): ?>
   <script>
     window.JOBIFY = <?= json_encode($appData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
