@@ -100,6 +100,7 @@ if (trim((string) $displayName) === '') {
                 <?php if ($savedBadge > 0): ?><span class="menu-badge"><?= $savedBadge ?></span><?php endif; ?>
               </a>
               <a href="dashboard.php#profile"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg> Το προφίλ μου</a>
+              <a href="dashboard.php?password=1"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Αλλαγή Κωδικού</a>
               <form method="post" action="logout.php" class="account-logout">
                 <?= csrf_input() ?>
                 <button type="submit"><svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg> Αποσύνδεση</button>
