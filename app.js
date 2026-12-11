@@ -476,12 +476,27 @@ function typeBadgeFor(type) {
   return { label: "Πλήρης απασχόληση", className: "badge--slate", icon: "i-briefcase" };
 }
 
+function isOwnJob(job) {
+  return Boolean(
+    job &&
+    job.isMine &&
+    IS_LOGGED_IN &&
+    BOOT.user &&
+    BOOT.user.role === "employer"
+  );
+}
+
+function ownJobApplicationsUrl(jobId) {
+  return `dashboard.php?job=${encodeURIComponent(jobId)}#applications-received`;
+}
+
 function jobCardMarkup(job) {
   const tone = toneForSpecialty(job.specialty);
   const initials = escapeHTML(getInitials(job.company));
   const typeBadge = typeBadgeFor(job.type);
   const isSaved = savedIds.has(job.id);
   const isNew = highlightJobId === job.id;
+  const isOwn = isOwnJob(job);
 
   return `
     <article class="job-card${isNew ? " job-card--new" : ""}" data-job-id="${escapeHTML(job.id)}">
@@ -533,15 +548,22 @@ function jobCardMarkup(job) {
           <span class="salary-label">Μισθός</span>
           <span class="salary-value">${escapeHTML(job.salary)}</span>
         </div>
-        <button
-          class="btn-card"
-          type="button"
-          data-apply-job="${escapeHTML(job.id)}"
-          aria-label="Άμεση αίτηση για τη θέση ${escapeHTML(job.title)}"
-        >
-          Άμεση αίτηση
-          <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
-        </button>
+        ${
+          isOwn
+            ? `<a class="btn-card" href="${escapeHTML(ownJobApplicationsUrl(job.id))}" aria-label="Δες τις αιτήσεις για τη θέση ${escapeHTML(job.title)}">
+                 Δες αιτήσεις
+                 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+               </a>`
+            : `<button
+                 class="btn-card"
+                 type="button"
+                 data-apply-job="${escapeHTML(job.id)}"
+                 aria-label="Άμεση αίτηση για τη θέση ${escapeHTML(job.title)}"
+               >
+                 Άμεση αίτηση
+                 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+               </button>`
+        }
       </div>
     </article>
   `;
@@ -1139,6 +1161,12 @@ function openApplyModal(jobId) {
   const job = getJobById(jobId);
   if (!job) return;
 
+  /* Ο εργοδότης δεν κάνει αίτηση στη δική του αγγελία· βλέπει τις αιτήσεις. */
+  if (isOwnJob(job)) {
+    window.location.href = ownJobApplicationsUrl(job.id);
+    return;
+  }
+
   activeJobId = job.id;
 
   els.applyForm.reset();
@@ -1344,6 +1372,7 @@ async function submitPost(event) {
   }
 
   jobs.unshift(newJob);
+  newJob.isMine = true;
 
   /* Reset filters so the new job is always visible at the top. */
   state.keyword = "";

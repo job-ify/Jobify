@@ -103,6 +103,7 @@ if (trim((string) $displayName) === '') {
               <a href="dashboard.php"><svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg> Ο πίνακας μου</a>
               <?php if ($isEmployerUser): ?>
                 <a href="dashboard.php#my-jobs"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg> Οι αγγελίες μου</a>
+                <a href="dashboard.php#applications-received"><svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg> Αιτήσεις που έλαβα</a>
               <?php else: ?>
                 <a href="dashboard.php#applications"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg> Αιτήσεις μου</a>
                 <a href="dashboard.php#saved">
