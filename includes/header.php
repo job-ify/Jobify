@@ -122,13 +122,6 @@ if (trim((string) $displayName) === '') {
         <?php else: ?>
           <a class="btn btn-ghost btn-sm" href="login.php">Σύνδεση</a>
           <a class="btn btn-primary btn-sm" href="register.php">Εγγραφή</a>
-          <?php if ($loadAppJs): ?>
-            <button class="btn btn-ghost btn-sm" type="button" data-open-post>
-              <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
-              <span class="cta-label-full">Ανέβασε Αγγελία</span>
-              <span class="cta-label-short">Αγγελία</span>
-            </button>
-          <?php endif; ?>
         <?php endif; ?>
 
         <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Άνοιγμα μενού">

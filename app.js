@@ -11,6 +11,16 @@ const BOOT = window.JOBIFY || null;
 const IS_LOGGED_IN = Boolean(BOOT && BOOT.user);
 const API = (BOOT && BOOT.endpoints) || null;
 
+/* ---------- Auth guards ---------- */
+
+function redirectToLogin() {
+  window.location.href = "login.php";
+}
+
+function redirectToRegister() {
+  window.location.href = "register.php";
+}
+
 async function apiPost(url, payload) {
   const response = await fetch(url, {
     method: "POST",
@@ -211,7 +221,18 @@ const state = {
 
 const STORAGE_KEY = "jobify:savedJobs";
 
-let savedIds = IS_LOGGED_IN ? new Set((BOOT && BOOT.savedIds) || []) : loadSavedJobs();
+function clearSavedJobsStorage() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* Storage may be unavailable (private mode). */
+  }
+}
+
+/* Οι επισκέπτες δεν διατηρούν αποθηκευμένες αγγελίες στη συσκευή. */
+if (!IS_LOGGED_IN) clearSavedJobsStorage();
+
+let savedIds = IS_LOGGED_IN ? new Set((BOOT && BOOT.savedIds) || []) : new Set();
 let activeJobId = null;
 let highlightJobId = null;
 
@@ -334,17 +355,13 @@ const scrollToJobs = () => {
   });
 };
 
-function loadSavedJobs() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : []);
-  } catch {
-    return new Set();
-  }
-}
-
 function persistSavedJobs() {
+  /* Χωρίς σύνδεση δεν αποθηκεύουμε τίποτα τοπικά. */
+  if (!IS_LOGGED_IN) {
+    clearSavedJobsStorage();
+    return;
+  }
+
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([...savedIds]));
   } catch {
@@ -764,6 +781,12 @@ async function toggleSavedJob(id) {
   const job = getJobById(id);
   if (!job) return;
 
+  /* Οι αποθηκευμένες αγγελίες ανήκουν στον λογαριασμό χρήστη. */
+  if (!IS_LOGGED_IN) {
+    redirectToLogin();
+    return;
+  }
+
   const wasSaved = savedIds.has(id);
   const willSave = !wasSaved;
 
@@ -773,18 +796,6 @@ async function toggleSavedJob(id) {
   persistSavedJobs();
   renderJobs();
   focusSavedButton(id);
-
-  if (!IS_LOGGED_IN) {
-    showToast({
-      title: willSave ? "Αποθηκεύτηκε" : "Αφαιρέθηκε από τις αποθηκευμένες",
-      message: willSave
-        ? `Η αγγελία «${job.title}» προστέθηκε στη συσκευή σου. Συνδέσου για να τη βλέπεις από παντού.`
-        : `Η αγγελία «${job.title}» δεν βρίσκεται πλέον στη λίστα σου.`,
-      variant: willSave ? "success" : "info",
-      duration: 5000
-    });
-    return;
-  }
 
   try {
     const data = await apiPost(API.saved, {
@@ -917,6 +928,11 @@ function toggleMobileNav() {
 /* ---------- Event binding ---------- */
 
 function bindEvents() {
+  /* Καθάρισε τις τοπικές αποθηκευμένες αγγελίες κατά την αποσύνδεση. */
+  document.querySelectorAll('form[action="logout.php"]').forEach((form) => {
+    form.addEventListener("submit", clearSavedJobsStorage);
+  });
+
   /* Keyword search */
   els.keyword.addEventListener("input", () => {
     state.keyword = els.keyword.value.trim();
@@ -1191,6 +1207,12 @@ function openApplyModal(jobId) {
     return;
   }
 
+  /* Χωρίς σύνδεση δεν ανοίγει φόρμα αίτησης. */
+  if (!IS_LOGGED_IN) {
+    redirectToLogin();
+    return;
+  }
+
   activeJobId = job.id;
 
   els.applyForm.reset();
@@ -1227,6 +1249,12 @@ function closeApplyModal() {
 
 async function submitApply(event) {
   event.preventDefault();
+
+  if (!IS_LOGGED_IN) {
+    redirectToLogin();
+    return;
+  }
+
   if (!validateApplyForm()) return;
 
   const job = getJobById(activeJobId);
@@ -1305,8 +1333,14 @@ async function submitApply(event) {
 function openPostModal() {
   closeMobileNav();
 
+  /* Χωρίς σύνδεση δεν ανοίγει φόρμα δημοσίευσης. */
+  if (!IS_LOGGED_IN) {
+    redirectToRegister();
+    return;
+  }
+
   /* Μόνο οι λογαριασμοί επιχειρήσεων δημοσιεύουν αγγελίες. */
-  if (IS_LOGGED_IN && BOOT.user.role !== "employer") {
+  if (BOOT.user.role !== "employer") {
     showErrorBanner("Μόνο οι εργοδότες μπορούν να δημοσιεύσουν αγγελία.");
     return;
   }
@@ -1339,6 +1373,17 @@ function closePostModal() {
 
 async function submitPost(event) {
   event.preventDefault();
+
+  if (!IS_LOGGED_IN) {
+    redirectToRegister();
+    return;
+  }
+
+  if (BOOT.user.role !== "employer") {
+    showErrorBanner("Μόνο οι εργοδότες μπορούν να δημοσιεύσουν αγγελία.");
+    return;
+  }
+
   if (!validatePostForm()) return;
 
   if (!API) {
