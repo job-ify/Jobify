@@ -4,7 +4,7 @@
     <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="applyTitle" aria-describedby="applySubtitle">
       <div class="modal-head">
         <div class="modal-head-copy">
-          <p class="modal-kicker"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg> Χωρίς CV · Χωρίς λογαριασμό</p>
+          <p class="modal-kicker"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg> Χωρίς CV</p>
           <h2 id="applyTitle">Άμεση Αίτηση σε 30″</h2>
           <p class="modal-sub" id="applySubtitle">Συμπλήρωσε τα βασικά και η επιχείρηση θα επικοινωνήσει μαζί σου.</p>
         </div>

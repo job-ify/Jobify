@@ -76,7 +76,6 @@ require __DIR__ . '/includes/header.php';
           </p>
           <ul class="hero-checks" aria-label="Πλεονεκτήματα πλατφόρμας">
             <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Χωρίς βιογραφικό</li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Χωρίς λογαριασμό</li>
             <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Δωρεάν για απόφοιτους</li>
           </ul>
           <div class="hero-stats">
@@ -259,7 +258,7 @@ require __DIR__ . '/includes/header.php';
           <article class="step-card" data-step="02">
             <span class="step-icon"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg></span>
             <h3>Κάνε αίτηση σε 30″</h3>
-            <p>Μόνο όνομα, τηλέφωνο και τα βασικά σου προσόντα. Χωρίς CV, χωρίς λογαριασμό, χωρίς αναμονή.</p>
+            <p>Μόνο όνομα, τηλέφωνο και τα βασικά σου προσόντα. Χωρίς CV, χωρίς αναμονή.</p>
           </article>
           <article class="step-card" data-step="03">
             <span class="step-icon"><svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg></span>
