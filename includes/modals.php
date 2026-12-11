@@ -200,7 +200,7 @@
                   <span class="check-box" aria-hidden="true"><svg class="icon"><use href="#i-check"></use></svg></span>
                   <span class="check-text">
                     <strong>Άμεση πρόσληψη</strong>
-                    <span>Εμφανίζεται με μπλε σήμα</span>
+                    <span>Η απάντηση θα έρθει σε σύντομο χρονικό διάστημα.</span>
                   </span>
                 </label>
               </div>
