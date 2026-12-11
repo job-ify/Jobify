@@ -79,5 +79,5 @@ $row = $stmt->fetch();
 json_response([
     'ok' => true,
     'message' => 'Η αγγελία δημοσιεύθηκε.',
-    'job' => $row ? job_to_client($row) : null,
+    'job' => $row ? array_merge(job_to_client($row), ['isMine' => true]) : null,
 ], 201);

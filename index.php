@@ -35,7 +35,14 @@ $appData = [
     ] : null,
     'csrf' => csrf_token(),
     'savedIds' => $authUser !== null ? saved_job_ids($pdo, (int) $authUser['id']) : [],
-    'jobs' => array_map('job_to_client', $allJobs),
+    'jobs' => array_map(static function (array $job) use ($authUser): array {
+        $client = job_to_client($job);
+        $client['isMine'] = $authUser !== null
+            && ($authUser['role'] ?? 'graduate') === 'employer'
+            && (int) ($job['posted_by'] ?? 0) === (int) $authUser['id'];
+
+        return $client;
+    }, $allJobs),
     'specialties' => JOBIFY_SPECIALTIES,
     'locations' => JOBIFY_LOCATIONS,
     'types' => JOBIFY_TYPES,

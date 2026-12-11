@@ -167,6 +167,9 @@ $savedJobs = [];
 $applications = [];
 $recommended = [];
 $myJobs = [];
+$receivedApplications = [];
+$selectedJob = null;
+$selectedJobId = '';
 
 if ($isEmployer) {
     $myJobsStmt = $pdo->prepare('SELECT j.*, COUNT(a.id) AS applications_count,
@@ -178,6 +181,41 @@ if ($isEmployer) {
         ORDER BY j.created_at DESC');
     $myJobsStmt->execute([':user_id' => $userId]);
     $myJobs = $myJobsStmt->fetchAll();
+
+    /* Αιτήσεις που έχουν γίνει πάνω στις αγγελίες του εργοδότη. */
+    $selectedJobId = is_string($_GET['job'] ?? null) ? trim((string) $_GET['job']) : '';
+    $selectedJob = null;
+
+    if ($selectedJobId !== '') {
+        foreach ($myJobs as $myJob) {
+            if ((string) $myJob['id'] === $selectedJobId) {
+                $selectedJob = $myJob;
+                break;
+            }
+        }
+
+        /* Αγνοούμε αγγελίες που δεν ανήκουν στον συγκεκριμένο εργοδότη. */
+        if ($selectedJob === null) {
+            $selectedJobId = '';
+        }
+    }
+
+    $receivedSql = 'SELECT a.*, j.title AS job_title, j.company AS job_company,
+            j.location AS job_location, j.type AS job_type, j.specialty AS job_specialty
+        FROM applications a
+        JOIN jobs j ON j.id = a.job_id
+        WHERE j.posted_by = :user_id';
+    $receivedParams = [':user_id' => $userId];
+
+    if ($selectedJobId !== '') {
+        $receivedSql .= ' AND a.job_id = :job_id';
+        $receivedParams[':job_id'] = $selectedJobId;
+    }
+
+    $receivedSql .= ' ORDER BY a.created_at DESC';
+    $receivedStmt = $pdo->prepare($receivedSql);
+    $receivedStmt->execute($receivedParams);
+    $receivedApplications = $receivedStmt->fetchAll();
 } else {
 $savedStmt = $pdo->prepare('SELECT j.*, s.created_at AS saved_at
     FROM saved_jobs s
@@ -321,17 +359,17 @@ require __DIR__ . '/includes/header.php';
       <span class="dash-stat-value"><?= $counts['jobs'] ?></span>
       <span class="dash-stat-label">Αγγελίες μου</span>
     </a>
-    <a class="dash-stat" href="#my-jobs">
+    <a class="dash-stat" href="#applications-received">
       <span class="dash-stat-icon" data-tone="blue"><svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg></span>
       <span class="dash-stat-value"><?= $counts['applications'] ?></span>
       <span class="dash-stat-label">Αιτήσεις που έλαβα</span>
     </a>
-    <a class="dash-stat" href="#my-jobs">
+    <a class="dash-stat" href="#applications-received">
       <span class="dash-stat-icon" data-tone="slate"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg></span>
       <span class="dash-stat-value"><?= $counts['pending'] ?></span>
       <span class="dash-stat-label">Σε αναμονή</span>
     </a>
-    <a class="dash-stat" href="#my-jobs">
+    <a class="dash-stat" href="#applications-received">
       <span class="dash-stat-icon" data-tone="green"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>
       <span class="dash-stat-value"><?= $counts['accepted'] ?></span>
       <span class="dash-stat-label">Αποδεκτές</span>
@@ -388,19 +426,98 @@ require __DIR__ . '/includes/header.php';
               <article class="dash-item">
                 <?= dash_logo($job) ?>
                 <div class="dash-item-main">
-                  <h3><a href="index.php?job=<?= e($job['id']) ?>"><?= e($job['title']) ?></a></h3>
+                  <h3><a href="dashboard.php?job=<?= e($job['id']) ?>#applications-received"><?= e($job['title']) ?></a></h3>
                   <p class="dash-item-meta"><?= e($job['company']) ?> · <?= e($job['location']) ?> · <?= e($job['salary']) ?></p>
                   <?= dash_badges($job) ?>
                   <p class="dash-item-date"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg> Δημοσιεύθηκε: <?= e(greek_date((string) $job['created_at'])) ?></p>
                 </div>
                 <div class="dash-item-side">
-                  <span class="dash-applicants<?= (int) $job['applications_count'] > 0 ? ' has-applicants' : '' ?>">
+                  <a class="dash-applicants<?= (int) $job['applications_count'] > 0 ? ' has-applicants' : '' ?>"
+                     href="dashboard.php?job=<?= e($job['id']) ?>#applications-received"
+                     aria-label="Δες τις αιτήσεις για «<?= e($job['title']) ?>»">
                     <strong><?= (int) $job['applications_count'] ?></strong>
                     <?= (int) $job['applications_count'] === 1 ? 'αίτηση' : 'αιτήσεις' ?>
-                  </span>
+                  </a>
                   <?php if ((int) $job['pending_count'] > 0): ?>
                     <span class="mini-note mini-note--pending"><?= (int) $job['pending_count'] ?> σε αναμονή</span>
                   <?php endif; ?>
+                </div>
+              </article>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
+      </section>
+
+      <!-- Αιτήσεις που έλαβα (εργοδότης) -->
+      <section class="dash-panel" id="applications-received" aria-labelledby="receivedTitle">
+        <div class="dash-panel-head">
+          <div>
+            <p class="dash-panel-kicker">Υποψήφιοι</p>
+            <h2 id="receivedTitle">
+              <?= $selectedJob !== null
+                  ? 'Αιτήσεις για «' . e((string) $selectedJob['title']) . '»'
+                  : 'Αιτήσεις που έλαβα' ?>
+            </h2>
+          </div>
+          <div class="dash-panel-head-side">
+            <?php if ($selectedJob !== null): ?>
+              <a class="dash-panel-link" href="dashboard.php#applications-received">
+                Όλες οι αιτήσεις
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+              </a>
+            <?php endif; ?>
+            <span class="dash-count"><?= count($receivedApplications) ?></span>
+          </div>
+        </div>
+
+        <?php if ($receivedApplications === []): ?>
+          <div class="dash-empty">
+            <span class="dash-empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg></span>
+            <h3><?= $selectedJob !== null ? 'Καμία αίτηση ακόμη για αυτή την αγγελία' : 'Δεν έχεις λάβει αιτήσεις ακόμη' ?></h3>
+            <p><?= $selectedJob !== null
+                ? 'Μόλις ένας απόφοιτος κάνει αίτηση σε αυτή τη θέση, θα εμφανιστεί εδώ με τα στοιχεία επικοινωνίας του.'
+                : 'Οι αιτήσεις στις αγγελίες σου θα εμφανίζονται εδώ με όνομα, τηλέφωνο και ειδικότητα.' ?></p>
+            <?php if ($selectedJob !== null): ?>
+              <a class="btn btn-ghost btn-sm" href="dashboard.php#applications-received">Δες όλες τις αιτήσεις</a>
+            <?php else: ?>
+              <a class="btn btn-dark btn-sm" href="index.php?post=1">Δημοσίευση αγγελίας</a>
+            <?php endif; ?>
+          </div>
+        <?php else: ?>
+          <div class="dash-list">
+            <?php foreach ($receivedApplications as $application): ?>
+              <?php $status = $statusMap[$application['status']] ?? $statusMap['pending']; ?>
+              <article class="dash-item">
+                <span class="company-logo" data-tone="<?= e(job_tone((string) $application['specialty'])) ?>" aria-hidden="true">
+                  <?= e(job_initials((string) $application['full_name'])) ?>
+                </span>
+                <div class="dash-item-main">
+                  <h3><?= e($application['full_name']) ?></h3>
+                  <p class="dash-item-meta">
+                    <a class="dash-contact" href="tel:<?= e($application['phone']) ?>"><?= e($application['phone']) ?></a>
+                    · <?= e($application['specialty']) ?>
+                  </p>
+                  <p class="dash-item-meta">
+                    Για «<a href="dashboard.php?job=<?= e($application['job_id']) ?>#applications-received"><?= e($application['job_title']) ?></a>»
+                  </p>
+                  <?php if ((int) $application['has_license'] === 1 || (int) $application['has_driving_license'] === 1): ?>
+                    <div class="job-badges">
+                      <?php if ((int) $application['has_license'] === 1): ?>
+                        <span class="badge badge--license"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg> Άδεια άσκησης</span>
+                      <?php endif; ?>
+                      <?php if ((int) $application['has_driving_license'] === 1): ?>
+                        <span class="badge badge--slate"><svg class="icon" aria-hidden="true"><use href="#i-car"></use></svg> Δίπλωμα οδήγησης</span>
+                      <?php endif; ?>
+                    </div>
+                  <?php endif; ?>
+                  <p class="dash-item-date"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg> Υποβολή: <?= e(greek_date((string) $application['created_at'])) ?></p>
+                </div>
+                <div class="dash-item-side">
+                  <span class="status-pill <?= e($status['class']) ?>"><?= e($status['label']) ?></span>
+                  <a class="btn btn-ghost btn-sm" href="tel:<?= e($application['phone']) ?>">
+                    <svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg>
+                    Κάλεσε
+                  </a>
                 </div>
               </article>
             <?php endforeach; ?>
