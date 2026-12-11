@@ -360,6 +360,30 @@ const TOAST_ICONS = {
   warning: "i-zap"
 };
 
+function showErrorBanner(message) {
+  document.querySelector(".page-banner")?.remove();
+
+  const banner = document.createElement("div");
+  banner.className = "flash flash--error page-banner";
+  banner.setAttribute("role", "alert");
+  banner.innerHTML = `
+    <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+    <p>${escapeHTML(message)}</p>
+    <button type="button" class="flash-close" aria-label="Κλείσιμο μηνύματος">
+      <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+    </button>
+  `;
+
+  const remove = () => {
+    banner.classList.add("is-leaving");
+    window.setTimeout(() => banner.remove(), 200);
+  };
+  banner.querySelector(".flash-close").addEventListener("click", remove);
+  window.setTimeout(remove, 8000);
+
+  document.body.appendChild(banner);
+}
+
 function showToast({ title, message, variant = "success", duration = 6000 }) {
   if (!els.toastStack) return;
 
@@ -1255,11 +1279,7 @@ function openPostModal() {
 
   /* Μόνο οι λογαριασμοί επιχειρήσεων δημοσιεύουν αγγελίες. */
   if (IS_LOGGED_IN && BOOT.user.role !== "employer") {
-    showToast({
-      title: "Απαιτείται λογαριασμός επιχείρησης",
-      message: "Οι απόφοιτοι μπορούν να κάνουν αίτηση σε αγγελίες. Για δημοσίευση, συνδέσου με λογαριασμό επιχείρησης.",
-      variant: "warning"
-    });
+    showErrorBanner("Μόνο οι εργοδότες μπορούν να δημοσιεύσουν αγγελία.");
     return;
   }
 
