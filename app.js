@@ -518,7 +518,7 @@ function jobCardMarkup(job) {
         </span>
         ${
           job.urgent
-            ? `<span class="badge badge--blue"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg> Άμεση πρόσληψη</span>`
+            ? `<span class="badge badge--blue"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg> Απάντηση σύντομα</span>`
             : ""
         }
         ${

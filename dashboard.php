@@ -241,7 +241,7 @@ function dash_badges(array $job, ?array $status = null): string
     $html .= '<span class="badge ' . e($type['class']) . '"><svg class="icon" aria-hidden="true"><use href="#' . e($type['icon']) . '"></use></svg> ' . e($type['label']) . '</span>';
 
     if (!empty($job['urgent'])) {
-        $html .= '<span class="badge badge--blue"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg> Άμεση πρόσληψη</span>';
+        $html .= '<span class="badge badge--blue"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg> Απάντηση σύντομα</span>';
     }
     if (!empty($job['license_required'])) {
         $html .= '<span class="badge badge--license"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg> Απαιτείται άδεια</span>';
