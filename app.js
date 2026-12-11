@@ -1253,6 +1253,16 @@ async function submitApply(event) {
 function openPostModal() {
   closeMobileNav();
 
+  /* Μόνο οι λογαριασμοί επιχειρήσεων δημοσιεύουν αγγελίες. */
+  if (IS_LOGGED_IN && BOOT.user.role !== "employer") {
+    showToast({
+      title: "Απαιτείται λογαριασμός επιχείρησης",
+      message: "Οι απόφοιτοι μπορούν να κάνουν αίτηση σε αγγελίες. Για δημοσίευση, συνδέσου με λογαριασμό επιχείρησης.",
+      variant: "warning"
+    });
+    return;
+  }
+
   /* Keep an unfinished draft; only clear the form after a successful publish. */
   if (els.postForm.dataset.completed === "true") {
     els.postForm.reset();
