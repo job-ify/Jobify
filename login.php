@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($identifier === '' || $password === '') {
         $errors[] = 'Παρακαλώ συμπληρώστε όλα τα πεδία.';
     } else {
-        $stmt = $pdo->prepare('SELECT id, username, email, password FROM users WHERE email = :identifier_email OR username = :identifier_username LIMIT 1');
+        $stmt = $pdo->prepare('SELECT id, username, email, password, role FROM users WHERE email = :identifier_email OR username = :identifier_username LIMIT 1');
         $stmt->execute([
             ':identifier_email' => $identifier,
             ':identifier_username' => $identifier,
@@ -40,6 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['username'] = $user['username'];
             $_SESSION['email'] = $user['email'];
+            $_SESSION['role'] = $user['role'];
 
             redirect('dashboard.php');
         } else {

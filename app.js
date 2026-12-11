@@ -1262,6 +1262,11 @@ function openPostModal() {
     els.postDescCount.textContent = `${els.postDescription.value.length}/240`;
   }
 
+  /* Οι εργοδότες έχουν ήδη δηλώσει επωνυμία στην εγγραφή. */
+  if (IS_LOGGED_IN && BOOT.user.companyName && !els.postCompany.value) {
+    els.postCompany.value = BOOT.user.companyName;
+  }
+
   clearFormErrors(els.postForm);
 
   const dialog = els.postModal.querySelector(".modal-dialog");

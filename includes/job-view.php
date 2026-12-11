@@ -97,9 +97,37 @@ function dashboard_counts(PDO $pdo, int $userId): array
     ];
 }
 
+/**
+ * Στατιστικά πίνακα εργοδότη: αγγελίες και αιτήσεις που αφορούν τις αγγελίες του.
+ */
+function employer_dashboard_counts(PDO $pdo, int $userId): array
+{
+    $jobs = $pdo->prepare('SELECT COUNT(*) FROM jobs WHERE posted_by = :id');
+    $jobs->execute([':id' => $userId]);
+
+    $apps = $pdo->prepare("SELECT
+            COUNT(a.id) AS total,
+            COALESCE(SUM(a.status = 'pending'), 0) AS pending,
+            COALESCE(SUM(a.status = 'accepted'), 0) AS accepted
+        FROM applications a
+        JOIN jobs j ON j.id = a.job_id
+        WHERE j.posted_by = :id");
+    $apps->execute([':id' => $userId]);
+    $row = $apps->fetch() ?: ['total' => 0, 'pending' => 0, 'accepted' => 0];
+
+    return [
+        'jobs' => (int) $jobs->fetchColumn(),
+        'applications' => (int) $row['total'],
+        'pending' => (int) $row['pending'],
+        'accepted' => (int) $row['accepted'],
+    ];
+}
+
 function profile_completeness(array $user): int
 {
-    $fields = ['full_name', 'email', 'phone', 'specialty', 'city'];
+    $fields = ($user['role'] ?? 'graduate') === 'employer'
+        ? ['full_name', 'email', 'phone', 'company_name']
+        : ['full_name', 'email', 'phone', 'specialty', 'city'];
     $filled = 0;
 
     foreach ($fields as $field) {

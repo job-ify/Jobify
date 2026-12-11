@@ -4,6 +4,11 @@ declare(strict_types=1);
 require_once __DIR__ . '/bootstrap.php';
 
 require_method('POST');
+
+if (!is_graduate()) {
+    json_response(['ok' => false, 'error' => 'forbidden', 'message' => 'Μόνο απόφοιτοι ΕΠΑΛ μπορούν να υποβάλουν αίτηση.'], 403);
+}
+
 require_csrf_header();
 $payload = request_payload();
 

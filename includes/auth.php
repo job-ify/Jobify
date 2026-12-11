@@ -36,6 +36,26 @@ function current_user_id(): ?int
 }
 
 /**
+ * Ρόλος του συνδεδεμένου χρήστη ('graduate' | 'employer') από το session.
+ */
+function current_user_role(): ?string
+{
+    $role = $_SESSION['role'] ?? null;
+
+    return in_array($role, ['graduate', 'employer'], true) ? $role : null;
+}
+
+function is_employer(): bool
+{
+    return current_user_role() === 'employer';
+}
+
+function is_graduate(): bool
+{
+    return current_user_role() === 'graduate';
+}
+
+/**
  * Φρέσκια εγγραφή χρήστη από τη βάση (cached ανά request).
  */
 function current_user(?PDO $pdo = null): ?array
@@ -53,7 +73,7 @@ function current_user(?PDO $pdo = null): ?array
         return $cached = null;
     }
 
-    $stmt = $pdo->prepare('SELECT id, username, email, full_name, phone, specialty, city, created_at FROM users WHERE id = :id LIMIT 1');
+    $stmt = $pdo->prepare('SELECT id, username, email, full_name, phone, specialty, city, role, company_name, created_at FROM users WHERE id = :id LIMIT 1');
     $stmt->execute([':id' => $id]);
     $user = $stmt->fetch();
 
@@ -62,6 +82,9 @@ function current_user(?PDO $pdo = null): ?array
         $_SESSION = [];
         return $cached = null;
     }
+
+    /* Κρατάμε το session συγχρονισμένο με τη βάση (π.χ. χρήστες που συνδέθηκαν πριν το migration). */
+    $_SESSION['role'] = $user['role'];
 
     return $cached = $user;
 }

@@ -562,3 +562,16 @@ body.dash-page{background:var(--slate-50)}
   .dash-panel,.dash-stat{padding:16px}
   .dash-stats{gap:10px}
 }
+
+/* ---- Ρόλοι: εγγραφή & πίνακας εργοδότη ---- */
+.auth-role-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 18px;padding:0;border:0}
+.auth-role-legend{padding:0;margin-bottom:8px;font-weight:600;font-size:.95rem;color:#1f2937}
+.auth-role-option{position:relative;display:block;cursor:pointer}
+.auth-role-option input{position:absolute;opacity:0;pointer-events:none}
+.auth-role-option span{display:block;padding:11px 10px;border:1px solid #dbe3ee;border-radius:10px;text-align:center;font-size:.9rem;font-weight:600;color:#475569;background:#fff;transition:border-color .2s ease,background .2s ease,color .2s ease}
+.auth-role-option input:checked+span{border-color:#2563eb;background:#eff6ff;color:#1d4ed8}
+.auth-role-option input:focus-visible+span{box-shadow:0 0 0 4px rgba(37,99,235,.12)}
+.dash-applicants{display:inline-flex;align-items:baseline;gap:4px;font-size:11px;font-weight:700;color:var(--slate-500);white-space:nowrap}
+.dash-applicants strong{font-size:18px;font-weight:800;color:var(--navy-900)}
+.dash-applicants.has-applicants strong{color:var(--blue-700)}
+.mini-note--pending{color:#92400e}

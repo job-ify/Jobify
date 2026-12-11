@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS users (
   phone VARCHAR(20) NULL,
   specialty VARCHAR(80) NULL,
   city VARCHAR(80) NULL,
+  role ENUM('graduate', 'employer') NOT NULL DEFAULT 'graduate',
+  company_name VARCHAR(120) NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
