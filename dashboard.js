@@ -37,6 +37,17 @@
 
   /* ---------- Account dropdown ---------- */
 
+  /* Καθάρισε τις τοπικές αποθηκευμένες αγγελίες κατά την αποσύνδεση. */
+  document.querySelectorAll('form[action="logout.php"]').forEach((form) => {
+    form.addEventListener("submit", () => {
+      try {
+        localStorage.removeItem("jobify:savedJobs");
+      } catch {
+        /* Storage may be unavailable. */
+      }
+    });
+  });
+
   document.addEventListener("click", (event) => {
     document.querySelectorAll(".account-menu[open]").forEach((menu) => {
       if (!menu.contains(event.target)) menu.removeAttribute("open");
