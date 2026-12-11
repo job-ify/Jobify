@@ -22,6 +22,9 @@ if ($authUser !== null && isset($pdo)) {
     $savedBadge = (int) $savedCountStmt->fetchColumn();
 }
 
+$isEmployerUser = $authUser !== null && ($authUser['role'] ?? 'graduate') === 'employer';
+$isGraduateUser = $authUser !== null && !$isEmployerUser;
+
 $displayName = $authUser['full_name'] ?? '';
 if (trim((string) $displayName) === '') {
     $displayName = $authUser['username'] ?? '';
@@ -65,7 +68,9 @@ if (trim((string) $displayName) === '') {
 
       <div class="header-actions">
         <?php if ($authUser !== null): ?>
-          <?php if ($loadAppJs): ?>
+          <?php if ($isGraduateUser): ?>
+            <?php /* Οι απόφοιτοι δεν δημοσιεύουν αγγελίες. */ ?>
+          <?php elseif ($loadAppJs): ?>
             <button class="btn btn-primary btn-sm" type="button" data-open-post>
               <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
               <span class="cta-label-full">Ανέβασε Αγγελία</span>
@@ -84,7 +89,7 @@ if (trim((string) $displayName) === '') {
               <span class="avatar" aria-hidden="true"><?= e(avatar_initials($displayName, mb_strtoupper(mb_substr((string) $authUser['username'], 0, 2), 'UTF-8'))) ?></span>
               <span class="account-chip-text">
                 <span class="account-name"><?= e($displayName) ?></span>
-                <span class="account-role">Απόφοιτος ΕΠΑΛ</span>
+                <span class="account-role"><?= $isEmployerUser ? 'Εργοδότης' : 'Απόφοιτος ΕΠΑΛ' ?></span>
               </span>
               <svg class="icon account-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
             </summary>
@@ -94,11 +99,15 @@ if (trim((string) $displayName) === '') {
                 Συνδεδεμένος ως <strong>@<?= e($authUser['username']) ?></strong>
               </p>
               <a href="dashboard.php"><svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg> Ο πίνακας μου</a>
-              <a href="dashboard.php#applications"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg> Αιτήσεις μου</a>
-              <a href="dashboard.php#saved">
-                <svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg> Αποθηκευμένες
-                <?php if ($savedBadge > 0): ?><span class="menu-badge"><?= $savedBadge ?></span><?php endif; ?>
-              </a>
+              <?php if ($isEmployerUser): ?>
+                <a href="dashboard.php#my-jobs"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg> Οι αγγελίες μου</a>
+              <?php else: ?>
+                <a href="dashboard.php#applications"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg> Αιτήσεις μου</a>
+                <a href="dashboard.php#saved">
+                  <svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg> Αποθηκευμένες
+                  <?php if ($savedBadge > 0): ?><span class="menu-badge"><?= $savedBadge ?></span><?php endif; ?>
+                </a>
+              <?php endif; ?>
               <a href="dashboard.php#profile"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg> Το προφίλ μου</a>
               <a href="dashboard.php?password=1"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Αλλαγή Κωδικού</a>
               <form method="post" action="logout.php" class="account-logout">

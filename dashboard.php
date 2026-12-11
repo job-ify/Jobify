@@ -14,6 +14,7 @@ if ($user === null) {
 }
 
 $userId = (int) $user['id'];
+$isEmployer = ($user['role'] ?? 'graduate') === 'employer';
 $errors = [];
 $old = [];
 
@@ -31,7 +32,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'phone' => trim((string) ($_POST['phone'] ?? '')),
             'specialty' => (string) ($_POST['specialty'] ?? ''),
             'city' => (string) ($_POST['city'] ?? ''),
+            'company_name' => trim((string) ($_POST['company_name'] ?? '')),
         ];
+
+        if ($isEmployer) {
+            /* Οι εργοδότες δεν έχουν ειδικότητα/περιοχή ΕΠΑΛ· κρατάμε ό,τι υπάρχει στη βάση. */
+            $old['specialty'] = (string) ($user['specialty'] ?? '');
+            $old['city'] = (string) ($user['city'] ?? '');
+
+            if (mb_strlen($old['company_name']) < 2 || mb_strlen($old['company_name']) > 120) {
+                $errors['company_name'] = 'Γράψε την επωνυμία της επιχείρησης (2–120 χαρακτήρες).';
+            }
+        }
 
         if (mb_strlen($old['full_name']) < 3 || mb_strlen($old['full_name']) > 100) {
             $errors['full_name'] = 'Γράψε το ονοματεπώνυμό σου (3–100 χαρακτήρες).';
@@ -65,7 +77,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($errors === []) {
             $update = $pdo->prepare('UPDATE users
-                SET full_name = :full_name, email = :email, phone = :phone, specialty = :specialty, city = :city
+                SET full_name = :full_name, email = :email, phone = :phone, specialty = :specialty, city = :city,
+                    company_name = :company_name
                 WHERE id = :id');
             $update->execute([
                 ':full_name' => $old['full_name'],
@@ -73,6 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':phone' => $phone,
                 ':specialty' => $old['specialty'] !== '' ? $old['specialty'] : null,
                 ':city' => $old['city'] !== '' ? $old['city'] : null,
+                ':company_name' => $isEmployer ? $old['company_name'] : ($user['company_name'] ?? null),
                 ':id' => $userId,
             ]);
 
@@ -124,7 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors['password'] = $passwordErrors;
     }
 
-    if ($action === 'unsave') {
+    if ($action === 'unsave' && !$isEmployer) {
         $jobId = (string) ($_POST['job_id'] ?? '');
         $delete = $pdo->prepare('DELETE FROM saved_jobs WHERE user_id = :user_id AND job_id = :job_id');
         $delete->execute([':user_id' => $userId, ':job_id' => $jobId]);
@@ -133,7 +147,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('dashboard.php#saved');
     }
 
-    if ($action === 'withdraw_application') {
+    if ($action === 'withdraw_application' && !$isEmployer) {
         $applicationId = (int) ($_POST['application_id'] ?? 0);
         $delete = $pdo->prepare('DELETE FROM applications WHERE id = :id AND user_id = :user_id');
         $delete->execute([':id' => $applicationId, ':user_id' => $userId]);
@@ -147,8 +161,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
    Data
    -------------------------------------------------------------------------- */
 $flashes = consume_flashes();
-$counts = dashboard_counts($pdo, $userId);
+$counts = $isEmployer ? employer_dashboard_counts($pdo, $userId) : dashboard_counts($pdo, $userId);
 
+$savedJobs = [];
+$applications = [];
+$recommended = [];
+$myJobs = [];
+
+if ($isEmployer) {
+    $myJobsStmt = $pdo->prepare('SELECT j.*, COUNT(a.id) AS applications_count,
+            COALESCE(SUM(a.status = \'pending\'), 0) AS pending_count
+        FROM jobs j
+        LEFT JOIN applications a ON a.job_id = j.id
+        WHERE j.posted_by = :user_id
+        GROUP BY j.id
+        ORDER BY j.created_at DESC');
+    $myJobsStmt->execute([':user_id' => $userId]);
+    $myJobs = $myJobsStmt->fetchAll();
+} else {
 $savedStmt = $pdo->prepare('SELECT j.*, s.created_at AS saved_at
     FROM saved_jobs s
     JOIN jobs j ON j.id = s.job_id
@@ -172,6 +202,7 @@ $recommended = array_slice(array_values(array_filter(
     fetch_jobs($pdo),
     static fn (array $job): bool => !in_array($job['id'], $savedIds, true) && !in_array($job['id'], $appliedIds, true)
 )), 0, 3);
+}
 
 $completeness = profile_completeness($user);
 
@@ -181,6 +212,7 @@ $profile = [
     'phone' => $old['phone'] ?? (string) ($user['phone'] ?? ''),
     'specialty' => $old['specialty'] ?? (string) ($user['specialty'] ?? ''),
     'city' => $old['city'] ?? (string) ($user['city'] ?? ''),
+    'company_name' => $old['company_name'] ?? (string) ($user['company_name'] ?? ''),
 ];
 
 $displayName = trim((string) ($user['full_name'] ?? '')) !== '' ? (string) $user['full_name'] : (string) $user['username'];
@@ -222,7 +254,9 @@ function dash_badges(array $job, ?array $status = null): string
 }
 
 $pageTitle = 'Ο πίνακας μου | Jobify';
-$pageDescription = 'Δες τις αιτήσεις, τις αποθηκευμένες αγγελίες και το προφίλ σου στο Jobify.';
+$pageDescription = $isEmployer
+    ? 'Δες τις αγγελίες σου, τις αιτήσεις που έχεις λάβει και το προφίλ της επιχείρησής σου στο Jobify.'
+    : 'Δες τις αιτήσεις, τις αποθηκευμένες αγγελίες και το προφίλ σου στο Jobify.';
 $navActive = 'dashboard';
 $passwordModalOpen = isset($_GET['password']) || isset($errors['password']);
 $bodyClass = $passwordModalOpen ? 'dash-page modal-open' : 'dash-page';
@@ -238,22 +272,33 @@ require __DIR__ . '/includes/header.php';
     <div class="dash-hero-copy">
       <p class="dash-eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Ο λογαριασμός μου</p>
       <h1><?= e(greeting()) ?>, <?= e($firstName) ?>.</h1>
-      <p>Δες πού έχεις κάνει αίτηση, κράτησε τις αγγελίες που σε ενδιαφέρουν και συμπλήρωσε το προφίλ σου για να ξεχωρίζεις.</p>
+      <?php if ($isEmployer): ?>
+        <p>Δες τις αγγελίες της επιχείρησής σου, πόσες αιτήσεις έχεις λάβει και δημοσίευσε νέες θέσεις για αποφοίτους ΕΠΑΛ.</p>
+      <?php else: ?>
+        <p>Δες πού έχεις κάνει αίτηση, κράτησε τις αγγελίες που σε ενδιαφέρουν και συμπλήρωσε το προφίλ σου για να ξεχωρίζεις.</p>
+      <?php endif; ?>
       <div class="dash-hero-chips">
+        <?php if ($isEmployer && trim((string) ($user['company_name'] ?? '')) !== ''): ?>
+          <span class="dash-chip"><svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg> <?= e($user['company_name']) ?></span>
+        <?php endif; ?>
         <span class="dash-chip"><svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg> Μέλος από <?= e(greek_date((string) $user['created_at'])) ?></span>
         <span class="dash-chip"><svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg> <?= e($user['email']) ?></span>
         <span class="dash-chip"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg> @<?= e($user['username']) ?></span>
       </div>
     </div>
     <div class="dash-hero-actions">
-      <a class="btn btn-primary" href="index.php#jobs">
-        Αναζήτηση αγγελιών
-        <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
-      </a>
-      <a class="btn btn-outline-light" href="index.php?post=1">
-        <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
-        Δημοσίευση αγγελίας
-      </a>
+      <?php if ($isEmployer): ?>
+        <a class="btn btn-primary" href="index.php?post=1">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+          Δημοσίευση αγγελίας
+        </a>
+        <a class="btn btn-outline-light" href="index.php#jobs">Δες όλες τις αγγελίες</a>
+      <?php else: ?>
+        <a class="btn btn-primary" href="index.php#jobs">
+          Αναζήτηση αγγελιών
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+        </a>
+      <?php endif; ?>
     </div>
   </div>
 </section>
@@ -269,6 +314,30 @@ require __DIR__ . '/includes/header.php';
     </div>
   <?php endforeach; ?>
 
+  <?php if ($isEmployer): ?>
+  <div class="dash-stats">
+    <a class="dash-stat" href="#my-jobs">
+      <span class="dash-stat-icon" data-tone="amber"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg></span>
+      <span class="dash-stat-value"><?= $counts['jobs'] ?></span>
+      <span class="dash-stat-label">Αγγελίες μου</span>
+    </a>
+    <a class="dash-stat" href="#my-jobs">
+      <span class="dash-stat-icon" data-tone="blue"><svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg></span>
+      <span class="dash-stat-value"><?= $counts['applications'] ?></span>
+      <span class="dash-stat-label">Αιτήσεις που έλαβα</span>
+    </a>
+    <a class="dash-stat" href="#my-jobs">
+      <span class="dash-stat-icon" data-tone="slate"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg></span>
+      <span class="dash-stat-value"><?= $counts['pending'] ?></span>
+      <span class="dash-stat-label">Σε αναμονή</span>
+    </a>
+    <a class="dash-stat" href="#my-jobs">
+      <span class="dash-stat-icon" data-tone="green"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>
+      <span class="dash-stat-value"><?= $counts['accepted'] ?></span>
+      <span class="dash-stat-label">Αποδεκτές</span>
+    </a>
+  </div>
+  <?php else: ?>
   <div class="dash-stats">
     <a class="dash-stat" href="#saved">
       <span class="dash-stat-icon" data-tone="amber"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg></span>
@@ -291,9 +360,54 @@ require __DIR__ . '/includes/header.php';
       <span class="dash-stat-label">Αποδεκτές</span>
     </a>
   </div>
+  <?php endif; ?>
 
   <div class="dash-grid">
     <div class="dash-main">
+      <?php if ($isEmployer): ?>
+      <!-- Οι αγγελίες μου (εργοδότης) -->
+      <section class="dash-panel" id="my-jobs" aria-labelledby="myJobsTitle">
+        <div class="dash-panel-head">
+          <div>
+            <p class="dash-panel-kicker">Δημοσιεύσεις</p>
+            <h2 id="myJobsTitle">Οι αγγελίες μου</h2>
+          </div>
+          <span class="dash-count"><?= count($myJobs) ?></span>
+        </div>
+
+        <?php if ($myJobs === []): ?>
+          <div class="dash-empty">
+            <span class="dash-empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg></span>
+            <h3>Δεν έχεις δημοσιεύσει αγγελία ακόμη</h3>
+            <p>Δημοσίευσε την πρώτη σου θέση σε 2 λεπτά και δέξου αιτήσεις από απόφοιτους ΕΠΑΛ.</p>
+            <a class="btn btn-dark btn-sm" href="index.php?post=1">Δημοσίευση αγγελίας</a>
+          </div>
+        <?php else: ?>
+          <div class="dash-list">
+            <?php foreach ($myJobs as $job): ?>
+              <article class="dash-item">
+                <?= dash_logo($job) ?>
+                <div class="dash-item-main">
+                  <h3><a href="index.php?job=<?= e($job['id']) ?>"><?= e($job['title']) ?></a></h3>
+                  <p class="dash-item-meta"><?= e($job['company']) ?> · <?= e($job['location']) ?> · <?= e($job['salary']) ?></p>
+                  <?= dash_badges($job) ?>
+                  <p class="dash-item-date"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg> Δημοσιεύθηκε: <?= e(greek_date((string) $job['created_at'])) ?></p>
+                </div>
+                <div class="dash-item-side">
+                  <span class="dash-applicants<?= (int) $job['applications_count'] > 0 ? ' has-applicants' : '' ?>">
+                    <strong><?= (int) $job['applications_count'] ?></strong>
+                    <?= (int) $job['applications_count'] === 1 ? 'αίτηση' : 'αιτήσεις' ?>
+                  </span>
+                  <?php if ((int) $job['pending_count'] > 0): ?>
+                    <span class="mini-note mini-note--pending"><?= (int) $job['pending_count'] ?> σε αναμονή</span>
+                  <?php endif; ?>
+                </div>
+              </article>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
+      </section>
+      <?php else: ?>
       <!-- Αιτήσεις -->
       <section class="dash-panel" id="applications" aria-labelledby="applicationsTitle">
         <div class="dash-panel-head">
@@ -412,6 +526,7 @@ require __DIR__ . '/includes/header.php';
           </div>
         </section>
       <?php endif; ?>
+      <?php endif; ?>
     </div>
 
     <aside class="dash-side">
@@ -462,6 +577,13 @@ require __DIR__ . '/includes/header.php';
             <p class="field-error"><?= e($errors['phone'] ?? '') ?></p>
           </div>
 
+          <?php if ($isEmployer): ?>
+          <div class="form-field<?= isset($errors['company_name']) ? ' has-error' : '' ?>">
+            <label for="profileCompany">Επωνυμία επιχείρησης</label>
+            <input class="form-control" type="text" id="profileCompany" name="company_name" value="<?= e($profile['company_name']) ?>" autocomplete="organization" maxlength="120" required>
+            <p class="field-error"><?= e($errors['company_name'] ?? '') ?></p>
+          </div>
+          <?php else: ?>
           <div class="form-field<?= isset($errors['specialty']) ? ' has-error' : '' ?>">
             <label for="profileSpecialty">Ειδικότητα ΕΠΑΛ</label>
             <select class="form-control" id="profileSpecialty" name="specialty">
@@ -483,6 +605,7 @@ require __DIR__ . '/includes/header.php';
             </select>
             <p class="field-error"><?= e($errors['city'] ?? '') ?></p>
           </div>
+          <?php endif; ?>
 
           <button class="btn btn-primary btn-block" type="submit">
             <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
@@ -502,6 +625,7 @@ require __DIR__ . '/includes/header.php';
         <dl class="account-list">
           <div><dt>Όνομα χρήστη</dt><dd>@<?= e($user['username']) ?></dd></div>
           <div><dt>Email</dt><dd><?= e($user['email']) ?></dd></div>
+          <div><dt>Τύπος λογαριασμού</dt><dd><?= $isEmployer ? 'Εργοδότης' : 'Απόφοιτος ΕΠΑΛ' ?></dd></div>
           <div><dt>Μέλος από</dt><dd><?= e(greek_date((string) $user['created_at'])) ?></dd></div>
         </dl>
         <form method="post" action="logout.php">

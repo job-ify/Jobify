@@ -30,6 +30,8 @@ $appData = [
         'specialty' => (string) ($authUser['specialty'] ?? ''),
         'city' => (string) ($authUser['city'] ?? ''),
         'phone' => (string) ($authUser['phone'] ?? ''),
+        'role' => (string) ($authUser['role'] ?? 'graduate'),
+        'companyName' => (string) ($authUser['company_name'] ?? ''),
     ] : null,
     'csrf' => csrf_token(),
     'savedIds' => $authUser !== null ? saved_job_ids($pdo, (int) $authUser['id']) : [],

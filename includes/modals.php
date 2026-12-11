@@ -138,7 +138,7 @@
 
             <div class="form-field form-field--full">
               <label for="postCompany">Επωνυμία επιχείρησης <span class="req" aria-hidden="true">*</span></label>
-              <input class="form-control" type="text" id="postCompany" name="company" placeholder="π.χ. Παπαδόπουλος Ηλεκτρολογική" maxlength="60" aria-describedby="postCompanyError" required>
+              <input class="form-control" type="text" id="postCompany" name="company" placeholder="π.χ. Παπαδόπουλος Ηλεκτρολογική" maxlength="120" aria-describedby="postCompanyError" required>
               <p class="field-error" id="postCompanyError" role="alert"></p>
             </div>
 
