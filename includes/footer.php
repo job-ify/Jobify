@@ -28,12 +28,14 @@ $pageScripts = $pageScripts ?? [];
           <a href="index.php#stepsTitle">Πώς λειτουργεί</a>
         </nav>
 
+        <?php if (!($isGraduateUser ?? false)): ?>
         <nav class="footer-col" aria-label="Σύνδεσμοι επιχειρήσεων">
           <h3>Για επιχειρήσεις</h3>
           <a href="index.php?post=1">Δημοσίευση αγγελίας</a>
           <a href="index.php#employers">Γιατί Jobify</a>
           <a href="mailto:info@jobify.gr">Επικοινωνία</a>
         </nav>
+        <?php endif; ?>
 
         <div class="footer-col footer-contact">
           <h3>Επικοινωνία</h3>

@@ -60,7 +60,9 @@ if (trim((string) $displayName) === '') {
       <nav class="main-nav" id="mainNav" aria-label="Κύρια πλοήγηση">
         <a href="index.php#jobs" class="<?= $navActive === 'jobs' ? 'is-active' : '' ?>">Αγγελίες</a>
         <a href="index.php#jobs" data-apprenticeship-link>Μαθητεία</a>
-        <a href="index.php#employers" class="<?= $navActive === 'employers' ? 'is-active' : '' ?>">Για Επιχειρήσεις</a>
+        <?php if (!$isGraduateUser): ?>
+          <a href="index.php#employers" class="<?= $navActive === 'employers' ? 'is-active' : '' ?>">Για Επιχειρήσεις</a>
+        <?php endif; ?>
         <?php if ($authUser !== null): ?>
           <a href="dashboard.php" class="<?= $navActive === 'dashboard' ? 'is-active' : '' ?>">Ο λογαριασμός μου</a>
         <?php endif; ?>
