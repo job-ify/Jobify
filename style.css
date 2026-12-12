@@ -549,6 +549,28 @@ a.dash-applicants:hover strong{color:var(--blue-700)}
 .page-banner{position:fixed;top:76px;left:50%;z-index:130;width:min(560px,calc(100% - 32px));margin:0;transform:translateX(-50%);box-shadow:0 10px 30px rgba(15,23,42,.15);font-size:13.5px}
 .page-banner.is-leaving{transform:translateX(-50%) translateY(-4px)}
 
+/* ---------- Αναζητήσιμο dropdown (searchselect.js) ---------- */
+.ss-native{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;border:0!important;opacity:0;pointer-events:none}
+.ss{position:relative;width:100%;height:100%}
+.ss-trigger{display:flex;align-items:center;width:100%;height:100%;min-height:44px;padding:0 34px 0 12px;text-align:left;font:inherit;font-size:13.5px;font-weight:500;color:var(--navy-900);background:var(--slate-50) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center/15px;border:1px solid var(--slate-200);border-radius:10px;cursor:pointer}
+.ss-trigger:focus-visible{outline:none;background-color:#fff;border-color:var(--blue);box-shadow:0 0 0 4px rgba(37,99,235,.1)}
+.ss-value{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-value.is-placeholder{color:var(--slate-500)}
+.select-shell .ss-trigger{padding:0 34px 0 38px;background-image:none;background-color:transparent;border:0;border-radius:12px;box-shadow:none}
+.select-shell .ss-trigger:focus-visible{box-shadow:none}
+.ss-panel{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:70;display:flex;flex-direction:column;background:#fff;border:1px solid var(--slate-200);border-radius:12px;box-shadow:var(--shadow-md);color:var(--navy-900)}
+.ss-panel[hidden]{display:none}
+.ss-panel--fixed{position:fixed;right:auto;z-index:200}
+.ss-search{width:100%;min-height:42px;padding:8px 12px;font:inherit;font-size:13.5px;color:var(--navy-900);background:var(--slate-50);border:0;border-bottom:1px solid var(--slate-200);border-radius:12px 12px 0 0;outline:none}
+.ss-list{max-height:260px;margin:0;padding:6px;overflow-y:auto;list-style:none;overscroll-behavior:contain}
+.ss-group{margin:10px 0 4px;padding:8px 10px;font-size:11px;font-weight:800;line-height:1.3;letter-spacing:.05em;text-transform:uppercase;color:var(--blue-700);background:var(--blue-50);border-left:3px solid var(--blue);border-radius:6px}
+.ss-option{padding:8px 10px 8px 16px;font-size:13.5px;font-weight:500;line-height:1.4;border-radius:8px;cursor:pointer}
+.ss-option.is-placeholder{padding-left:10px;color:var(--slate-500)}
+.ss-option.is-active{background:var(--slate-100)}
+.ss-option[aria-selected="true"]{font-weight:700;color:var(--blue)}
+.ss-empty{margin:0;padding:14px 12px;font-size:12.5px;color:var(--slate-500)}
+.form-field.has-error .ss-trigger{border-color:#fca5a5;background-color:var(--red-50)}
+
 /* ---------- Responsive ---------- */
 @media (max-width:1100px){
   .dash-grid{grid-template-columns:1fr}

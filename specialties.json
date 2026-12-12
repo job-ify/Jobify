@@ -1,0 +1,92 @@
+{
+  "sectors": [
+    {
+      "id": "geoponias-trofimon-perivallontos",
+      "name": "Γεωπονίας, Τροφίμων και Περιβάλλοντος",
+      "specialties": [
+        { "id": "technikos-anthokomias-architektonikis-topiou", "name": "Τεχνικός Ανθοκομίας και Αρχιτεκτονικής Τοπίου", "evening": null },
+        { "id": "technikos-zoikis-paragogis", "name": "Τεχνικός Ζωικής Παραγωγής", "evening": null },
+        { "id": "technikos-technologias-trofimon-poton", "name": "Τεχνικός Τεχνολογίας Τροφίμων και Ποτών", "evening": null },
+        { "id": "technikos-fytikis-paragogis", "name": "Τεχνικός Φυτικής Παραγωγής", "evening": true }
+      ]
+    },
+    {
+      "id": "ygeias-pronoias-evexias",
+      "name": "Υγείας, Πρόνοιας, Ευεξίας",
+      "specialties": [
+        { "id": "aisthitikis-technis", "name": "Αισθητικής Τέχνης", "evening": null },
+        { "id": "voithos-aktinologikon-ergastirion", "name": "Βοηθός Ακτινολογικών Εργαστηρίων", "evening": null },
+        { "id": "voithos-vrefonipiokomon", "name": "Βοηθός Βρεφονηπιοκόμων", "evening": true },
+        { "id": "voithos-iatrikon-viologikon-ergastirion", "name": "Βοηθός Ιατρικών - Βιολογικών Εργαστηρίων", "evening": null },
+        { "id": "voithos-nosilefti", "name": "Βοηθός Νοσηλευτή", "evening": true },
+        { "id": "voithos-odontotechniti", "name": "Βοηθός Οδοντοτεχνίτη", "evening": null },
+        { "id": "voithos-farmakeiou", "name": "Βοηθός Φαρμακείου", "evening": true },
+        { "id": "voithos-fysikotherapefti", "name": "Βοηθός Φυσικοθεραπευτή", "evening": null },
+        { "id": "kommotikis-technis", "name": "Κομμωτικής Τέχνης", "evening": true }
+      ]
+    },
+    {
+      "id": "pliroforikis",
+      "name": "Πληροφορικής",
+      "specialties": [
+        { "id": "technikos-efarmogon-pliroforikis", "name": "Τεχνικός Εφαρμογών Πληροφορικής", "evening": null },
+        { "id": "technikos-hy-diktyon-hy", "name": "Τεχνικός Η/Υ και Δικτύων Η/Υ", "evening": null }
+      ]
+    },
+    {
+      "id": "ilektrologias-ilektronikis-aftomatismou",
+      "name": "Ηλεκτρολογίας, Ηλεκτρονικής και Αυτοματισμού",
+      "specialties": [
+        { "id": "technikos-ilektrologikon-systimaton-egkatastaseon-diktyon", "name": "Τεχνικός Ηλεκτρολογικών Συστημάτων, Εγκαταστάσεων και Δικτύων", "evening": null },
+        { "id": "technikos-ilektronikon-ypologistikon-systimaton", "name": "Τεχνικός Ηλεκτρονικών και Υπολογιστικών Συστημάτων, Εγκαταστάσεων, Δικτύων και Τηλεπικοινωνιών", "evening": null }
+      ]
+    },
+    {
+      "id": "michanologias",
+      "name": "Μηχανολογίας",
+      "specialties": [
+        { "id": "technikos-egkatastaseon-psyxis-aerismou-klimatismou", "name": "Τεχνικός Εγκαταστάσεων Ψύξης, Αερισμού και Κλιματισμού", "evening": true },
+        { "id": "technikos-thermikon-ydraulikon-egkatastaseon", "name": "Τεχνικός Θερμικών και Υδραυλικών Εγκαταστάσεων και Τεχνολογίας Πετρελαίου και Φυσικού Αερίου", "evening": null },
+        { "id": "technikos-michanologikon-egkatastaseon-kataskevon", "name": "Τεχνικός Μηχανολογικών Εγκαταστάσεων και Κατασκευών", "evening": null },
+        { "id": "technikos-michanosynthetis-aeroskafon", "name": "Τεχνικός Μηχανοσυνθέτης Αεροσκαφών", "evening": null },
+        { "id": "technikos-oximaton", "name": "Τεχνικός Οχημάτων", "evening": true }
+      ]
+    },
+    {
+      "id": "domikon-ergon-domimenou-perivallontos-architektonikou-sxediasmou",
+      "name": "Δομικών Έργων, Δομημένου Περιβάλλοντος και Αρχιτεκτονικού Σχεδιασμού",
+      "specialties": [
+        { "id": "technikos-domikon-ergon-geopliroforikis", "name": "Τεχνικός Δομικών Έργων και Γεωπληροφορικής", "evening": null }
+      ]
+    },
+    {
+      "id": "dioikisis-oikonomias",
+      "name": "Διοίκησης και Οικονομίας",
+      "specialties": [
+        { "id": "ypallilos-apothikis-systimaton-efodiasmou", "name": "Υπάλληλος Αποθήκης και Συστημάτων Εφοδιασμού", "evening": null },
+        { "id": "ypallilos-dioikisis-oikonomikon-ypiresion", "name": "Υπάλληλος Διοίκησης και Οικονομικών Υπηρεσιών", "evening": true },
+        { "id": "ypallilos-emporias-diafimisis", "name": "Υπάλληλος Εμπορίας και Διαφήμισης", "evening": null },
+        { "id": "ypallilos-touristikon-epixeiriseon", "name": "Υπάλληλος Τουριστικών Επιχειρήσεων", "evening": true }
+      ]
+    },
+    {
+      "id": "naftiliakon-epaggelmaton",
+      "name": "Ναυτιλιακών Επαγγελμάτων",
+      "specialties": [
+        { "id": "michanikos-emporikou-naftikou", "name": "Μηχανικός Εμπορικού Ναυτικού", "evening": null },
+        { "id": "ploiarxos-emporikou-naftikou", "name": "Πλοίαρχος Εμπορικού Ναυτικού", "evening": null }
+      ]
+    },
+    {
+      "id": "efarmosmenon-technon",
+      "name": "Εφαρμοσμένων Τεχνών",
+      "specialties": [
+        { "id": "argyroxrysoxoias-kosmimatotechnias", "name": "Αργυροχρυσοχοΐας και Κοσμηματοτεχνίας", "evening": null },
+        { "id": "grafikon-technon", "name": "Γραφικών Τεχνών", "evening": null },
+        { "id": "sxediasmou-diakosmisis-esoterikon-xoron", "name": "Σχεδιασμού - Διακόσμησης Εσωτερικών Χώρων", "evening": null },
+        { "id": "syntirisis-ergon-technis-apokatastasis", "name": "Συντήρησης Έργων Τέχνης - Αποκατάστασης", "evening": null },
+        { "id": "sxediasis-paragogis-endymatos", "name": "Σχεδίασης και Παραγωγής Ενδύματος", "evening": null }
+      ]
+    }
+  ]
+}

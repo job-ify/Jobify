@@ -72,6 +72,8 @@ $pageScripts = $pageScripts ?? [];
     <script src="<?= e($script) ?>" defer></script>
   <?php endforeach; ?>
 
+  <script src="searchselect.js" defer></script>
+
   <?php if ($loadAppJs): ?>
     <script src="app.js" defer></script>
   <?php endif; ?>

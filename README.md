@@ -23,6 +23,12 @@
    mysql -u root < database.sql
    ```
 
+   Αν η βάση σου έχει ήδη αγγελίες/προφίλ με τις παλιές ειδικότητες (π.χ. «Ηλεκτρολόγος»), μετέτρεψέ τες στις επίσημες:
+
+   ```bash
+   mysql -u root --default-character-set=utf8mb4 < migrate_lists.sql
+   ```
+
 2. **Στοιχεία σύνδεσης** — άνοιξε το `config.php` και προσάρμοσε `$dbUser` / `$dbPass` αν δεν ισχύει το `root` χωρίς κωδικό.
 
 3. **Εκκίνηση** — από τον φάκελο του project:
@@ -64,7 +70,8 @@
 | `app.js` | Frontend της αρχικής |
 | `dashboard.js` | Μικρές συμπεριφορές του πίνακα |
 | `style.css` | Όλο το design system |
-| `database.sql`, `migrate.sql` | Schema & migration |
+| `database.sql`, `migrate.sql`, `migrate_lists.sql` | Schema & migrations |
+| `specialties.json`, `prefectures.json` | Επίσημες ειδικότητες ΕΠΑΛ (ανά τομέα) και περιοχές (ανά Π.Ε.) — τροφοδοτούν όλα τα dropdown |
 
 ## Ασφάλεια
 

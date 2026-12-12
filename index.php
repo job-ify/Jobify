@@ -45,6 +45,8 @@ $appData = [
     }, $allJobs),
     'specialties' => JOBIFY_SPECIALTIES,
     'locations' => JOBIFY_LOCATIONS,
+    'specialtyGroups' => JOBIFY_SPECIALTY_GROUPS,
+    'locationGroups' => JOBIFY_LOCATION_GROUPS,
     'types' => JOBIFY_TYPES,
     'typeLabels' => JOBIFY_TYPE_LABELS,
     'endpoints' => [
@@ -141,7 +143,7 @@ require __DIR__ . '/includes/header.php';
                 <label for="specialtyFilter">Ειδικότητα ΕΠΑΛ</label>
                 <div class="select-shell">
                   <svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg>
-                  <select id="specialtyFilter" name="specialty">
+                  <select id="specialtyFilter" data-search name="specialty">
                     <option value="">Όλες οι ειδικότητες</option>
                   </select>
                   <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
@@ -152,7 +154,7 @@ require __DIR__ . '/includes/header.php';
                 <label for="locationFilter">Περιοχή</label>
                 <div class="select-shell">
                   <svg class="icon" aria-hidden="true"><use href="#i-pin"></use></svg>
-                  <select id="locationFilter" name="location">
+                  <select id="locationFilter" data-search name="location">
                     <option value="">Όλη η Ελλάδα</option>
                   </select>
                   <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
@@ -175,15 +177,6 @@ require __DIR__ . '/includes/header.php';
             </div>
 
             <div class="search-extras">
-              <div class="quick-searches">
-                <span class="quick-label">Δημοφιλείς:</span>
-                <div class="quick-chips">
-                  <button type="button" class="chip-btn" data-quick-filter="specialty" data-quick-value="Ηλεκτρολόγος">Ηλεκτρολόγος</button>
-                  <button type="button" class="chip-btn" data-quick-filter="specialty" data-quick-value="Ψυκτικός – Κλιματισμού">Ψυκτικός</button>
-                  <button type="button" class="chip-btn" data-quick-filter="apprenticeship" data-quick-value="">Μαθητεία</button>
-                  <button type="button" class="chip-btn" data-quick-filter="location" data-quick-value="Αθήνα">Αθήνα</button>
-                </div>
-              </div>
               <p class="secure-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Δωρεάν για απόφοιτους — χωρίς εγγραφή</p>
             </div>
           </form>

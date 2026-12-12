@@ -48,7 +48,7 @@
 
               <div class="form-field form-field--full">
                 <label for="applySpecialty">Ειδικότητα ΕΠΑΛ <span class="req" aria-hidden="true">*</span></label>
-                <select class="form-control" id="applySpecialty" name="specialty" aria-describedby="applySpecialtyError" required>
+                <select class="form-control" id="applySpecialty" data-search name="specialty" aria-describedby="applySpecialtyError" required>
                   <option value="">Επίλεξε ειδικότητα</option>
                 </select>
                 <p class="field-error" id="applySpecialtyError" role="alert"></p>
@@ -144,7 +144,7 @@
 
             <div class="form-field">
               <label for="postSpecialty">Ειδικότητα ΕΠΑΛ <span class="req" aria-hidden="true">*</span></label>
-              <select class="form-control" id="postSpecialty" name="specialty" aria-describedby="postSpecialtyError" required>
+              <select class="form-control" id="postSpecialty" data-search name="specialty" aria-describedby="postSpecialtyError" required>
                 <option value="">Επίλεξε ειδικότητα</option>
               </select>
               <p class="field-error" id="postSpecialtyError" role="alert"></p>
@@ -152,7 +152,7 @@
 
             <div class="form-field">
               <label for="postLocation">Περιοχή <span class="req" aria-hidden="true">*</span></label>
-              <select class="form-control" id="postLocation" name="location" aria-describedby="postLocationError" required>
+              <select class="form-control" id="postLocation" data-search name="location" aria-describedby="postLocationError" required>
                 <option value="">Επίλεξε περιοχή</option>
               </select>
               <p class="field-error" id="postLocationError" role="alert"></p>
