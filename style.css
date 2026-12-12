@@ -527,6 +527,13 @@ a.dash-applicants:hover strong{color:var(--blue-700)}
 .dash-form .field-error{min-height:0}
 .dash-form .form-control{min-height:42px;font-size:13px}
 .btn-block{width:100%}
+.dash-fields{display:flex;flex-direction:column;gap:12px;min-width:0;margin:0;padding:0;border:0}
+.dash-fields:disabled .form-control,.dash-fields:disabled .ss-trigger{cursor:default;color:var(--navy-900);opacity:1}
+.dash-fields:disabled .ss-trigger{background-image:none}
+.dash-form-actions{display:none;gap:10px}
+.dash-form-actions .btn-primary{flex:1}
+.dash-form.is-editing .dash-form-actions{display:flex}
+.dash-form.is-editing [data-profile-edit]{display:none}
 
 .account-list{display:flex;flex-direction:column;margin-bottom:16px}
 .account-list>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--slate-100);font-size:11.5px}

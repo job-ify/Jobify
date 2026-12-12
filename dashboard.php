@@ -672,9 +672,10 @@ require __DIR__ . '/includes/header.php';
           <?php endif; ?>
         </div>
 
-        <form method="post" class="dash-form" action="dashboard.php#profile" novalidate>
+        <form method="post" class="dash-form<?= isset($errors['full_name']) || isset($errors['email']) || isset($errors['phone']) || isset($errors['company_name']) || isset($errors['specialty']) || isset($errors['city']) ? ' is-editing' : '' ?>" id="profileForm" action="dashboard.php#profile" novalidate>
           <?= csrf_input() ?>
           <input type="hidden" name="action" value="update_profile">
+          <fieldset class="dash-fields" id="profileFields">
 
           <div class="form-field<?= isset($errors['full_name']) ? ' has-error' : '' ?>">
             <label for="fullName">Ονοματεπώνυμο</label>
@@ -719,11 +720,18 @@ require __DIR__ . '/includes/header.php';
             <p class="field-error"><?= e($errors['city'] ?? '') ?></p>
           </div>
           <?php endif; ?>
+          </fieldset>
 
-          <button class="btn btn-primary btn-block" type="submit">
-            <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
-            Αποθήκευση αλλαγών
+          <button class="btn btn-ghost btn-block" type="button" id="profileEdit" data-profile-edit>
+            Επεξεργασία
           </button>
+          <div class="dash-form-actions" id="profileActions">
+            <button class="btn btn-primary" type="submit">
+              <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+              Αποθήκευση αλλαγών
+            </button>
+            <button class="btn btn-ghost" type="button" data-profile-cancel>Άκυρο</button>
+          </div>
         </form>
       </section>
 
