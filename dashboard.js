@@ -35,6 +35,39 @@
     if (siteHeader && !siteHeader.contains(event.target)) closeMobileNav();
   });
 
+  /* ---------- Profile: read-only until "Επεξεργασία" ---------- */
+
+  const profileForm = document.getElementById("profileForm");
+  const profileFields = document.getElementById("profileFields");
+
+  if (profileForm && profileFields) {
+    let snapshot = {};
+
+    const setEditing = (editing) => {
+      profileForm.classList.toggle("is-editing", editing);
+      profileFields.disabled = !editing;
+    };
+
+    profileForm.querySelector("[data-profile-edit]")?.addEventListener("click", () => {
+      snapshot = {};
+      profileFields.querySelectorAll("input, select").forEach((el) => {
+        snapshot[el.name] = el.value;
+      });
+      setEditing(true);
+      profileFields.querySelector("input, .ss-trigger")?.focus();
+    });
+
+    profileForm.querySelector("[data-profile-cancel]")?.addEventListener("click", () => {
+      profileFields.querySelectorAll("input, select").forEach((el) => {
+        if (el.name in snapshot) el.value = snapshot[el.name];
+      });
+      profileFields.querySelectorAll(".form-field").forEach((f) => f.classList.remove("has-error"));
+      setEditing(false);
+    });
+
+    setEditing(profileForm.classList.contains("is-editing"));
+  }
+
   /* ---------- Account dropdown ---------- */
 
   /* Καθάρισε τις τοπικές αποθηκευμένες αγγελίες κατά την αποσύνδεση. */
