@@ -75,6 +75,25 @@ const LOCATIONS = (BOOT && Array.isArray(BOOT.locations) && BOOT.locations.lengt
       "Ηράκλειο"
     ];
 
+/* Φίλτρο «Όλη η Π.Ε.»: οι τιμές pe:<id> ταιριάζουν με όλες τις πόλεις της ενότητας. */
+const PREFECTURE_PREFIX = "pe:";
+const LOCATION_GROUPS = (BOOT && Array.isArray(BOOT.locationGroups)) ? BOOT.locationGroups : [];
+const prefectureTowns = new Map();
+const prefectureLabels = new Map();
+
+LOCATION_GROUPS.forEach((group) => {
+  prefectureTowns.set(PREFECTURE_PREFIX + group.id, new Set(group.options));
+  prefectureLabels.set(PREFECTURE_PREFIX + group.id, `Όλη η Π.Ε. ${group.label}`);
+});
+
+const matchesLocation = (job, selected) => {
+  if (!selected) return true;
+  const towns = prefectureTowns.get(selected);
+  return towns ? towns.has(job.location) : job.location === selected;
+};
+
+const locationFilterLabel = (value) => prefectureLabels.get(value) || value;
+
 const JOB_TYPES = (BOOT && Array.isArray(BOOT.types) && BOOT.types.length)
   ? BOOT.types.map((value) => ({
       value,
@@ -451,23 +470,51 @@ function showToast({ title, message, variant = "success", duration = 6000 }) {
 
 /* ---------- Select options ---------- */
 
-function fillSelect(select, values) {
+function fillSelect(select, values, groups) {
   if (!select) return;
 
-  values.forEach((value) => {
+  const makeOption = (entry) => {
+    const value = typeof entry === "string" ? entry : entry.value;
+    const label = typeof entry === "string" ? entry : entry.label;
     const option = document.createElement("option");
     option.value = value;
-    option.textContent = value;
-    select.appendChild(option);
-  });
+    option.textContent = label;
+    return option;
+  };
+
+  if (Array.isArray(groups) && groups.length) {
+    groups.forEach((group) => {
+      const optgroup = document.createElement("optgroup");
+      optgroup.label = group.label;
+      group.options.forEach((value) => optgroup.appendChild(makeOption(value)));
+      select.appendChild(optgroup);
+    });
+    return;
+  }
+
+  values.forEach((value) => select.appendChild(makeOption(value)));
 }
 
 function populateSelects() {
-  fillSelect(els.specialtyFilter, SPECIALTIES);
-  fillSelect(els.locationFilter, LOCATIONS);
-  fillSelect(els.applySpecialty, SPECIALTIES);
-  fillSelect(els.postSpecialty, SPECIALTIES);
-  fillSelect(els.postLocation, LOCATIONS);
+  const specialtyGroups = BOOT && BOOT.specialtyGroups;
+  const locationGroups = BOOT && BOOT.locationGroups;
+
+  /* Στο φίλτρο κάθε ενότητα έχει πρώτη την επιλογή «Όλη η Π.Ε. …». */
+  const filterLocationGroups = (locationGroups || []).map((group) => ({
+    label: group.label,
+    options: [
+      { value: PREFECTURE_PREFIX + group.id, label: prefectureLabels.get(PREFECTURE_PREFIX + group.id) },
+      ...group.options
+    ]
+  }));
+
+  fillSelect(els.specialtyFilter, SPECIALTIES, specialtyGroups);
+  fillSelect(els.locationFilter, LOCATIONS, filterLocationGroups);
+  fillSelect(els.applySpecialty, SPECIALTIES, specialtyGroups);
+  fillSelect(els.postSpecialty, SPECIALTIES, specialtyGroups);
+  fillSelect(els.postLocation, LOCATIONS, locationGroups);
+
+  window.JobifySearchSelect?.enhanceAll();
 }
 
 /* ---------- Filtering ---------- */
@@ -488,7 +535,7 @@ function getFilteredJobs() {
   return jobs.filter((job) => {
     if (state.onlySaved && !savedIds.has(job.id)) return false;
     if (state.specialty && job.specialty !== state.specialty) return false;
-    if (state.location && job.location !== state.location) return false;
+    if (!matchesLocation(job, state.location)) return false;
     if (state.apprenticeship && job.type !== "Μαθητεία / Πρακτική") return false;
 
     if (queryTokens.length) {
@@ -635,7 +682,7 @@ function renderActiveFilters() {
   }
 
   if (state.location) {
-    chips.push(filterChipMarkup("Περιοχή:", state.location, "location"));
+    chips.push(filterChipMarkup("Περιοχή:", locationFilterLabel(state.location), "location"));
   }
 
   if (state.apprenticeship) {

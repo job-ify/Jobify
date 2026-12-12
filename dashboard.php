@@ -703,22 +703,18 @@ require __DIR__ . '/includes/header.php';
           <?php else: ?>
           <div class="form-field<?= isset($errors['specialty']) ? ' has-error' : '' ?>">
             <label for="profileSpecialty">Ειδικότητα ΕΠΑΛ</label>
-            <select class="form-control" id="profileSpecialty" name="specialty">
+            <select class="form-control" id="profileSpecialty" data-search name="specialty">
               <option value="">Επίλεξε ειδικότητα</option>
-              <?php foreach (JOBIFY_SPECIALTIES as $specialty): ?>
-                <option value="<?= e($specialty) ?>"<?= $profile['specialty'] === $specialty ? ' selected' : '' ?>><?= e($specialty) ?></option>
-              <?php endforeach; ?>
+              <?= jobify_grouped_options(JOBIFY_SPECIALTY_GROUPS, (string) $profile['specialty']) ?>
             </select>
             <p class="field-error"><?= e($errors['specialty'] ?? '') ?></p>
           </div>
 
           <div class="form-field<?= isset($errors['city']) ? ' has-error' : '' ?>">
             <label for="profileCity">Περιοχή</label>
-            <select class="form-control" id="profileCity" name="city">
+            <select class="form-control" id="profileCity" data-search name="city">
               <option value="">Επίλεξε περιοχή</option>
-              <?php foreach (JOBIFY_LOCATIONS as $city): ?>
-                <option value="<?= e($city) ?>"<?= $profile['city'] === $city ? ' selected' : '' ?>><?= e($city) ?></option>
-              <?php endforeach; ?>
+              <?= jobify_grouped_options(JOBIFY_LOCATION_GROUPS, (string) $profile['city']) ?>
             </select>
             <p class="field-error"><?= e($errors['city'] ?? '') ?></p>
           </div>
