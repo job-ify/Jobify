@@ -1,0 +1,38 @@
+name: Auto open pull request
+
+# Όταν δημιουργείται νέο branch, ανοίγει αυτόματα Pull Request προς το main.
+on:
+  push:
+    branches-ignore:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  open-pr:
+    if: github.event.created == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open pull request if none exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          existing=$(gh pr list --head "$BRANCH" --state open --json number --jq 'length')
+          if [ "$existing" != "0" ]; then
+            echo "A PR for $BRANCH already exists."
+            exit 0
+          fi
+
+          title=$(printf '%s' "$COMMIT_MESSAGE" | head -n 1)
+          [ -n "$title" ] || title="$BRANCH"
+
+          gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "$title" \
+            --body "Αυτόματο PR για το branch \`$BRANCH\`."
