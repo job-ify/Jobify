@@ -267,7 +267,6 @@ const els = {
   emptyState: document.getElementById("emptyState"),
   emptyTitle: document.getElementById("emptyTitle"),
   emptyText: document.getElementById("emptyText"),
-  emptyReset: document.getElementById("emptyReset"),
   resultCount: document.getElementById("resultCount"),
   resultLabel: document.getElementById("resultLabel"),
   resultsNote: document.getElementById("resultsNote"),
@@ -302,7 +301,6 @@ const els = {
   successJobTitle: document.getElementById("successJobTitle"),
   successCompany: document.getElementById("successCompany"),
   closeSuccess: document.getElementById("closeSuccess"),
-  browseMore: document.getElementById("browseMore"),
   postModal: document.getElementById("postModal"),
   postForm: document.getElementById("postForm"),
   postTitleInput: document.getElementById("postTitleInput"),
@@ -738,8 +736,6 @@ function renderJobs() {
     ? "Πάτησε το εικονίδιο σελιδοδείκτη σε μια αγγελία για να τη βρεις εδώ αργότερα."
     : "Δοκίμασε να αφαιρέσεις κάποιο φίλτρο ή να αλλάξεις τη λέξη-κλειδί. Οι νέες αγγελίες εμφανίζονται καθημερινά.";
 
-  els.emptyReset.textContent = onlySavedEmpty ? "Δες όλες τις αγγελίες" : "Καθαρισμός φίλτρων";
-
   renderActiveFilters();
   updateFeedUI(count);
 }
@@ -1049,7 +1045,6 @@ function bindEvents() {
 
   /* Clear all filters */
   els.clearFilters.addEventListener("click", clearAllFilters);
-  els.emptyReset.addEventListener("click", clearAllFilters);
 
   /* Remove individual filter chips */
   els.activeFilters.addEventListener("click", (event) => {
@@ -1523,11 +1518,6 @@ function bindFormEvents() {
   els.postForm.addEventListener("submit", submitPost);
 
   els.closeSuccess.addEventListener("click", closeApplyModal);
-
-  els.browseMore.addEventListener("click", () => {
-    closeApplyModal();
-    window.setTimeout(scrollToJobs, 260);
-  });
 
   els.postDescription.addEventListener("input", () => {
     els.postDescCount.textContent = `${els.postDescription.value.length}/240`;

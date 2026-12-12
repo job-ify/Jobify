@@ -324,20 +324,6 @@ require __DIR__ . '/includes/header.php';
         <span class="dash-chip"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg> @<?= e($user['username']) ?></span>
       </div>
     </div>
-    <div class="dash-hero-actions">
-      <?php if ($isEmployer): ?>
-        <a class="btn btn-primary" href="index.php?post=1">
-          <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
-          Δημοσίευση αγγελίας
-        </a>
-        <a class="btn btn-outline-light" href="index.php#jobs">Δες όλες τις αγγελίες</a>
-      <?php else: ?>
-        <a class="btn btn-primary" href="index.php#jobs">
-          Αναζήτηση αγγελιών
-          <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
-        </a>
-      <?php endif; ?>
-    </div>
   </div>
 </section>
 

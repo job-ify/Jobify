@@ -454,7 +454,6 @@ body.dash-page{background:var(--slate-50)}
 .dash-hero-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .dash-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:999px;font-size:11px;font-weight:600;color:rgba(248,250,252,.8)}
 .dash-chip .icon{width:13px;height:13px;color:var(--amber)}
-.dash-hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 
 /* ---------- Dashboard body ---------- */
 .dash-body{position:relative;z-index:2;margin-top:-52px;padding:0 0 56px}
@@ -592,7 +591,6 @@ a.dash-applicants:hover strong{color:var(--blue-700)}
 @media (max-width:900px){
   .dash-hero{padding:34px 0 74px}
   .dash-hero .avatar--lg{width:56px;height:56px}
-  .dash-hero-actions{width:100%}
   .dash-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .account-chip-text{display:none}
   .account-chip{padding:4px}

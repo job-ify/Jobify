@@ -223,10 +223,6 @@ require __DIR__ . '/includes/header.php';
           <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg></span>
           <h3 id="emptyTitle">Δεν βρέθηκαν αγγελίες με αυτά τα κριτήρια</h3>
           <p id="emptyText">Δοκίμασε να αφαιρέσεις κάποιο φίλτρο ή να αλλάξεις τη λέξη-κλειδί. Οι νέες αγγελίες εμφανίζονται καθημερινά.</p>
-          <button class="btn btn-dark" id="emptyReset" type="button">
-            <svg class="icon" aria-hidden="true"><use href="#i-filter"></use></svg>
-            Καθαρισμός φίλτρων
-          </button>
         </div>
 
         <p class="feed-trust">

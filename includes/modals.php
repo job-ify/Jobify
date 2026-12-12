@@ -103,7 +103,6 @@
           </div>
           <div class="success-actions">
             <button class="btn btn-dark" type="button" id="closeSuccess">Τέλεια, ευχαριστώ</button>
-            <button class="btn btn-text" type="button" id="browseMore">Δες κι άλλες αγγελίες</button>
           </div>
         </div>
       </div>
