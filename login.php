@@ -15,6 +15,10 @@ if (isset($_GET['registered']) && $_GET['registered'] === '1') {
     $success = 'Η εγγραφή ολοκληρώθηκε με επιτυχία. Μπορείτε τώρα να συνδεθείτε.';
 }
 
+if (isset($_GET['reset']) && $_GET['reset'] === '1') {
+    $success = 'Ο κωδικός σας άλλαξε. Μπορείτε τώρα να συνδεθείτε.';
+}
+
 if (isset($_GET['logged_out']) && $_GET['logged_out'] === '1') {
     $success = 'Αποσυνδεθήκατε με επιτυχία.';
 }
@@ -92,6 +96,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <label for="password">Κωδικός πρόσβασης</label>
                     <input type="password" id="password" name="password" placeholder="Εισάγετε κωδικό πρόσβασης" autocomplete="current-password" required>
                 </div>
+
+                <p class="auth-forgot"><a href="forgot_password.php">Ξέχασες τον κωδικό;</a></p>
 
                 <button type="submit" class="auth-btn">Σύνδεση</button>
             </form>
