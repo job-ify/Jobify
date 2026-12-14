@@ -9,3 +9,7 @@ config.local.php
 # Logs & uploads
 *.log
 uploads/
+
+# Composer & ρυθμίσεις email (περιέχουν κωδικούς)
+vendor/
+config.mail.php

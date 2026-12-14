@@ -39,6 +39,12 @@
 
    Άνοιξε το <http://localhost:8000/index.php>.
 
+4. **Επαναφορά κωδικού («Ξέχασες τον κωδικό;»)** — χρειάζεται ο πίνακας `password_resets` (τον δημιουργεί το `database.sql`, ή για υπάρχουσα βάση: `mysql -u root < migrate_password_resets.sql`).
+   Ο σύνδεσμος επαναφοράς ισχύει 15 λεπτά και χρησιμοποιείται μία φορά.
+
+   - **Τοπική δοκιμή (χωρίς ρυθμίσεις):** το email δεν στέλνεται· το μήνυμα με τον σύνδεσμο γράφεται στο `jobify-mail.log` μέσα στον προσωρινό φάκελο του συστήματος (εκτός project), π.χ. `cat "$(php -r 'echo sys_get_temp_dir();')/jobify-mail.log"`.
+   - **Πραγματική αποστολή (SMTP):** τρέξε `composer install`, αντίγραψε το `config.mail.example.php` σε `config.mail.php` και συμπλήρωσε τα στοιχεία SMTP και το `base_url`. Το `config.mail.php` αγνοείται από το git — μην το κάνεις commit.
+
 > Το project χρειάζεται PHP server. Το `index.html` απλώς ανακατευθύνει στο `index.php`.
 
 ## Ροή χρήσης
