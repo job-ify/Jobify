@@ -585,7 +585,7 @@ require __DIR__ . '/includes/header.php';
                   <?php if (in_array($job['id'], $appliedIds, true)): ?>
                     <span class="mini-note"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Έχεις κάνει αίτηση</span>
                   <?php else: ?>
-                    <a class="btn btn-primary btn-sm" href="index.php?job=<?= e($job['id']) ?>">Άμεση αίτηση</a>
+                    <a class="btn btn-primary btn-sm" href="index.php?apply=<?= e($job['id']) ?>">Άμεση αίτηση</a>
                   <?php endif; ?>
                   <form method="post" data-confirm="Να αφαιρέσεις την αγγελία «<?= e($job['title']) ?>» από τις αποθηκευμένες;">
                     <?= csrf_input() ?>

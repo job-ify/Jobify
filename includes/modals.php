@@ -221,5 +221,57 @@
     </div>
   </div>
 
+  <!-- Modal: Λεπτομέρειες αγγελίας -->
+  <div class="modal" id="jobModal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-dialog modal-dialog--wide" role="dialog" aria-modal="true" aria-labelledby="jobModalTitle" aria-describedby="jobModalCompany">
+      <div class="modal-head">
+        <div class="modal-head-copy">
+          <p class="modal-kicker"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg> Αγγελία</p>
+          <h2 id="jobModalTitle">Τίτλος αγγελίας</h2>
+          <p class="modal-sub" id="jobModalCompany">Επιχείρηση</p>
+        </div>
+        <div class="modal-head-actions">
+          <button type="button" class="icon-btn" data-close-modal aria-label="Κλείσιμο παραθύρου αγγελίας">
+            <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div class="apply-job-summary">
+          <span class="company-logo" id="jobModalLogo" data-tone="amber" aria-hidden="true"><span id="jobModalLogoLetter">Α</span></span>
+          <div class="apply-summary-main">
+            <p class="apply-summary-title" id="jobModalCompanyLine">Επιχείρηση</p>
+            <p class="apply-summary-meta">
+              <span id="jobModalLocation">Περιοχή</span>
+              <span aria-hidden="true">·</span>
+              <span id="jobModalPostedAt">Ημερομηνία</span>
+            </p>
+          </div>
+          <span class="apply-summary-salary" id="jobModalSalary">Μισθός</span>
+        </div>
+
+        <div class="job-badges" id="jobModalBadges" style="margin-top:14px;"></div>
+
+        <div class="job-modal-description">
+          <p class="form-label" style="margin:18px 0 8px;">Περιγραφή θέσης</p>
+          <p id="jobModalDescription" class="job-desc" style="font-size:14px;line-height:1.75;color:var(--slate-700);white-space:pre-wrap;"></p>
+        </div>
+
+        <div class="form-footer" style="margin-top:22px;">
+          <p class="privacy-note" id="jobModalMetaNote">
+            <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+            Δες τις λεπτομέρειες και κάνε αίτηση όταν είσαι έτοιμος/η.
+          </p>
+          <button class="btn btn-primary btn-submit" type="button" id="jobModalApplyBtn">
+            Άμεση αίτηση
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-stack" id="toastStack" role="status" aria-live="polite" aria-atomic="false"></div>
 
