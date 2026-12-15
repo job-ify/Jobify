@@ -34,6 +34,11 @@ CALL jobify_add_column('users', 'city', 'VARCHAR(80) NULL AFTER specialty');
 -- Ρόλοι: οι υπάρχοντες χρήστες παίρνουν αυτόματα role = 'graduate'.
 CALL jobify_add_column('users', 'role', "ENUM('graduate', 'employer') NOT NULL DEFAULT 'graduate' AFTER city");
 CALL jobify_add_column('users', 'company_name', 'VARCHAR(120) NULL AFTER role');
+CALL jobify_add_column('users', 'github_url', 'VARCHAR(255) NULL AFTER company_name');
+CALL jobify_add_column('users', 'linkedin_url', 'VARCHAR(255) NULL AFTER github_url');
+
+CALL jobify_add_column('applications', 'github_url', 'VARCHAR(255) NULL AFTER has_driving_license');
+CALL jobify_add_column('applications', 'linkedin_url', 'VARCHAR(255) NULL AFTER github_url');
 
 DROP PROCEDURE IF EXISTS jobify_add_column;
 

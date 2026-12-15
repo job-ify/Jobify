@@ -33,6 +33,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'specialty' => (string) ($_POST['specialty'] ?? ''),
             'city' => (string) ($_POST['city'] ?? ''),
             'company_name' => trim((string) ($_POST['company_name'] ?? '')),
+            'github_url' => trim((string) ($_POST['github_url'] ?? '')),
+            'linkedin_url' => trim((string) ($_POST['linkedin_url'] ?? '')),
         ];
 
         if ($isEmployer) {
@@ -75,10 +77,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors['city'] = 'Άγνωστη περιοχή.';
         }
 
+        $githubUrl = null;
+        $linkedinUrl = null;
+        if ($isEmployer) {
+            /* Τα links προφίλ αφορούν τους αποφοίτους· κρατάμε ό,τι υπάρχει ήδη. */
+            $old['github_url'] = (string) ($user['github_url'] ?? '');
+            $old['linkedin_url'] = (string) ($user['linkedin_url'] ?? '');
+            $githubUrl = $old['github_url'] !== '' ? $old['github_url'] : null;
+            $linkedinUrl = $old['linkedin_url'] !== '' ? $old['linkedin_url'] : null;
+        } else {
+            if ($old['github_url'] !== '') {
+                $githubUrl = normalize_profile_link($old['github_url'], 'github.com');
+                if ($githubUrl === null) {
+                    $errors['github_url'] = 'Βάλε ένα έγκυρο link GitHub (π.χ. https://github.com/username).';
+                }
+            }
+
+            if ($old['linkedin_url'] !== '') {
+                $linkedinUrl = normalize_profile_link($old['linkedin_url'], 'linkedin.com');
+                if ($linkedinUrl === null) {
+                    $errors['linkedin_url'] = 'Βάλε ένα έγκυρο link LinkedIn (π.χ. https://www.linkedin.com/in/username).';
+                }
+            }
+        }
+
         if ($errors === []) {
             $update = $pdo->prepare('UPDATE users
                 SET full_name = :full_name, email = :email, phone = :phone, specialty = :specialty, city = :city,
-                    company_name = :company_name
+                    company_name = :company_name, github_url = :github_url, linkedin_url = :linkedin_url
                 WHERE id = :id');
             $update->execute([
                 ':full_name' => $old['full_name'],
@@ -87,6 +113,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':specialty' => $old['specialty'] !== '' ? $old['specialty'] : null,
                 ':city' => $old['city'] !== '' ? $old['city'] : null,
                 ':company_name' => $isEmployer ? $old['company_name'] : ($user['company_name'] ?? null),
+                ':github_url' => $githubUrl,
+                ':linkedin_url' => $linkedinUrl,
                 ':id' => $userId,
             ]);
 
@@ -201,9 +229,11 @@ if ($isEmployer) {
     }
 
     $receivedSql = 'SELECT a.*, j.title AS job_title, j.company AS job_company,
-            j.location AS job_location, j.type AS job_type, j.specialty AS job_specialty
+            j.location AS job_location, j.type AS job_type, j.specialty AS job_specialty,
+            u.email AS applicant_email, u.city AS applicant_city
         FROM applications a
         JOIN jobs j ON j.id = a.job_id
+        LEFT JOIN users u ON u.id = a.user_id
         WHERE j.posted_by = :user_id';
     $receivedParams = [':user_id' => $userId];
 
@@ -251,6 +281,8 @@ $profile = [
     'specialty' => $old['specialty'] ?? (string) ($user['specialty'] ?? ''),
     'city' => $old['city'] ?? (string) ($user['city'] ?? ''),
     'company_name' => $old['company_name'] ?? (string) ($user['company_name'] ?? ''),
+    'github_url' => $old['github_url'] ?? (string) ($user['github_url'] ?? ''),
+    'linkedin_url' => $old['linkedin_url'] ?? (string) ($user['linkedin_url'] ?? ''),
 ];
 
 $displayName = trim((string) ($user['full_name'] ?? '')) !== '' ? (string) $user['full_name'] : (string) $user['username'];
@@ -472,13 +504,40 @@ require __DIR__ . '/includes/header.php';
         <?php else: ?>
           <div class="dash-list">
             <?php foreach ($receivedApplications as $application): ?>
-              <?php $status = $statusMap[$application['status']] ?? $statusMap['pending']; ?>
+              <?php
+                $status = $statusMap[$application['status']] ?? $statusMap['pending'];
+                $githubHref = safe_profile_link($application['github_url'] ?? null, 'github.com');
+                $linkedinHref = safe_profile_link($application['linkedin_url'] ?? null, 'linkedin.com');
+                $applicantData = [
+                    'name' => (string) $application['full_name'],
+                    'phone' => (string) $application['phone'],
+                    'email' => trim((string) ($application['applicant_email'] ?? '')),
+                    'city' => trim((string) ($application['applicant_city'] ?? '')),
+                    'specialty' => (string) $application['specialty'],
+                    'job' => (string) $application['job_title'],
+                    'status' => (string) $status['label'],
+                    'applied' => greek_date((string) $application['created_at']),
+                    'github' => $githubHref,
+                    'linkedin' => $linkedinHref,
+                    'license' => (int) $application['has_license'] === 1,
+                    'driving' => (int) $application['has_driving_license'] === 1,
+                ];
+                $applicantJson = json_encode(
+                    $applicantData,
+                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+                ) ?: '{}';
+              ?>
               <article class="dash-item">
                 <span class="company-logo" data-tone="<?= e(job_tone((string) $application['specialty'])) ?>" aria-hidden="true">
                   <?= e(job_initials((string) $application['full_name'])) ?>
                 </span>
                 <div class="dash-item-main">
-                  <h3><?= e($application['full_name']) ?></h3>
+                  <h3>
+                    <button class="applicant-name-btn" type="button" data-applicant="<?= e($applicantJson) ?>" aria-label="Προβολή προφίλ του <?= e($application['full_name']) ?>">
+                      <?= e($application['full_name']) ?>
+                      <svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg>
+                    </button>
+                  </h3>
                   <p class="dash-item-meta">
                     <a class="dash-contact" href="tel:<?= e($application['phone']) ?>"><?= e($application['phone']) ?></a>
                     · <?= e($application['specialty']) ?>
@@ -486,6 +545,19 @@ require __DIR__ . '/includes/header.php';
                   <p class="dash-item-meta">
                     Για «<a href="dashboard.php?job=<?= e($application['job_id']) ?>#applications-received"><?= e($application['job_title']) ?></a>»
                   </p>
+                  <?php if ($githubHref !== null || $linkedinHref !== null): ?>
+                    <p class="dash-item-meta dash-item-social">
+                      <?php if ($githubHref !== null): ?>
+                        <a href="<?= e($githubHref) ?>" target="_blank" rel="noopener noreferrer">GitHub</a>
+                      <?php endif; ?>
+                      <?php if ($githubHref !== null && $linkedinHref !== null): ?>
+                        <span aria-hidden="true">·</span>
+                      <?php endif; ?>
+                      <?php if ($linkedinHref !== null): ?>
+                        <a href="<?= e($linkedinHref) ?>" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                      <?php endif; ?>
+                    </p>
+                  <?php endif; ?>
                   <?php if ((int) $application['has_license'] === 1 || (int) $application['has_driving_license'] === 1): ?>
                     <div class="job-badges">
                       <?php if ((int) $application['has_license'] === 1): ?>
@@ -500,6 +572,10 @@ require __DIR__ . '/includes/header.php';
                 </div>
                 <div class="dash-item-side">
                   <span class="status-pill <?= e($status['class']) ?>"><?= e($status['label']) ?></span>
+                  <button class="btn btn-ghost btn-sm" type="button" data-applicant="<?= e($applicantJson) ?>">
+                    <svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg>
+                    Προφίλ
+                  </button>
                   <a class="btn btn-ghost btn-sm" href="tel:<?= e($application['phone']) ?>">
                     <svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg>
                     Κάλεσε
@@ -658,7 +734,7 @@ require __DIR__ . '/includes/header.php';
           <?php endif; ?>
         </div>
 
-        <form method="post" class="dash-form<?= isset($errors['full_name']) || isset($errors['email']) || isset($errors['phone']) || isset($errors['company_name']) || isset($errors['specialty']) || isset($errors['city']) ? ' is-editing' : '' ?>" id="profileForm" action="dashboard.php#profile" novalidate>
+        <form method="post" class="dash-form<?= isset($errors['full_name']) || isset($errors['email']) || isset($errors['phone']) || isset($errors['company_name']) || isset($errors['specialty']) || isset($errors['city']) || isset($errors['github_url']) || isset($errors['linkedin_url']) ? ' is-editing' : '' ?>" id="profileForm" action="dashboard.php#profile" novalidate>
           <?= csrf_input() ?>
           <input type="hidden" name="action" value="update_profile">
           <fieldset class="dash-fields" id="profileFields">
@@ -704,6 +780,18 @@ require __DIR__ . '/includes/header.php';
               <?= jobify_grouped_options(JOBIFY_LOCATION_GROUPS, (string) $profile['city']) ?>
             </select>
             <p class="field-error"><?= e($errors['city'] ?? '') ?></p>
+          </div>
+
+          <div class="form-field<?= isset($errors['github_url']) ? ' has-error' : '' ?>">
+            <label for="profileGithub">GitHub (προαιρετικό)</label>
+            <input class="form-control" type="url" id="profileGithub" name="github_url" value="<?= e($profile['github_url']) ?>" placeholder="https://github.com/username" maxlength="255" inputmode="url">
+            <p class="field-error"><?= e($errors['github_url'] ?? '') ?></p>
+          </div>
+
+          <div class="form-field<?= isset($errors['linkedin_url']) ? ' has-error' : '' ?>">
+            <label for="profileLinkedin">LinkedIn (προαιρετικό)</label>
+            <input class="form-control" type="url" id="profileLinkedin" name="linkedin_url" value="<?= e($profile['linkedin_url']) ?>" placeholder="https://www.linkedin.com/in/username" maxlength="255" inputmode="url">
+            <p class="field-error"><?= e($errors['linkedin_url'] ?? '') ?></p>
           </div>
           <?php endif; ?>
           </fieldset>
@@ -825,6 +913,93 @@ require __DIR__ . '/includes/header.php';
       </div>
     </div>
   </div>
+<?php endif; ?>
+
+<?php if ($isEmployer): ?>
+<!-- Modal: Προφίλ υποψηφίου (εργοδότης) -->
+<div class="modal" id="applicantModal" hidden>
+  <div class="modal-backdrop" data-close-applicant></div>
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="applicantModalTitle">
+    <div class="modal-head">
+      <div class="modal-head-copy">
+        <p class="modal-kicker"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg> Προφίλ υποψηφίου</p>
+        <h2 id="applicantModalTitle">Στοιχεία αποφοίτου</h2>
+        <p class="modal-sub" id="applicantModalSub">Όπως δηλώθηκαν στην αίτησή του και στο προφίλ του.</p>
+      </div>
+      <div class="modal-head-actions">
+        <button type="button" class="icon-btn" data-close-applicant aria-label="Κλείσιμο προφίλ υποψηφίου">
+          <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <div class="applicant-profile">
+        <div class="applicant-profile-head">
+          <span class="company-logo" id="applicantLogo" data-tone="slate" aria-hidden="true"></span>
+          <div>
+            <p class="applicant-profile-name" id="applicantName">—</p>
+            <p class="applicant-profile-meta" id="applicantMeta">—</p>
+          </div>
+        </div>
+
+        <dl class="applicant-profile-grid">
+          <div class="applicant-profile-field">
+            <dt>Τηλέφωνο</dt>
+            <dd><a id="applicantPhone" href="tel:"></a></dd>
+          </div>
+          <div class="applicant-profile-field">
+            <dt>Email</dt>
+            <dd><a id="applicantEmail" href="mailto:"></a></dd>
+          </div>
+          <div class="applicant-profile-field">
+            <dt>Περιοχή</dt>
+            <dd id="applicantCity">—</dd>
+          </div>
+          <div class="applicant-profile-field">
+            <dt>Ειδικότητα ΕΠΑΛ</dt>
+            <dd id="applicantSpecialty">—</dd>
+          </div>
+          <div class="applicant-profile-field">
+            <dt>Αγγελία</dt>
+            <dd id="applicantJob">—</dd>
+          </div>
+          <div class="applicant-profile-field">
+            <dt>Κατάσταση αίτησης</dt>
+            <dd id="applicantStatus">—</dd>
+          </div>
+          <div class="applicant-profile-field applicant-profile-field--full">
+            <dt>Ημερομηνία υποβολής</dt>
+            <dd id="applicantApplied">—</dd>
+          </div>
+        </dl>
+
+        <div class="applicant-profile-badges" id="applicantBadges" hidden>
+          <span class="badge badge--license" id="applicantLicense" hidden><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg> Άδεια άσκησης</span>
+          <span class="badge badge--slate" id="applicantDriving" hidden><svg class="icon" aria-hidden="true"><use href="#i-car"></use></svg> Δίπλωμα οδήγησης</span>
+        </div>
+
+        <div class="applicant-profile-section">
+          <p class="applicant-profile-label">Σύνδεσμοι προφίλ</p>
+          <div class="applicant-profile-links" id="applicantLinks">
+            <a id="applicantGithub" href="#" target="_blank" rel="noopener noreferrer" hidden>GitHub</a>
+            <a id="applicantLinkedin" href="#" target="_blank" rel="noopener noreferrer" hidden>LinkedIn</a>
+            <p id="applicantLinksEmpty" hidden>Δεν έχει δηλώσει συνδέσμους προφίλ.</p>
+          </div>
+        </div>
+
+        <div class="applicant-profile-actions">
+          <a class="btn btn-primary" id="applicantCall" href="tel:">
+            <svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg> Κλήση
+          </a>
+          <a class="btn btn-ghost" id="applicantMail" href="mailto:">
+            <svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg> Email
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 <?php endif; ?>
 
 <?php require __DIR__ . '/includes/footer.php';
