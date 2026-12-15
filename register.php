@@ -91,6 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Εγγραφή | Jobify</title>
+    <script src="theme.js"></script>
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="auth-page">
@@ -151,6 +152,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <input type="text" id="company_name" name="company_name" placeholder="π.χ. Παπαδόπουλος Ηλεκτρολογική" autocomplete="organization" minlength="2" maxlength="120"
                            value="<?php echo htmlspecialchars($companyName, ENT_QUOTES, 'UTF-8'); ?>"<?php echo $role === 'employer' ? ' required' : ' disabled'; ?>>
                 </div>
+
+                <p class="auth-forgot"><a href="forgot_password.php">Ξέχασες τον κωδικό;</a></p>
 
                 <button type="submit" class="auth-btn">Εγγραφή</button>
             </form>

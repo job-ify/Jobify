@@ -721,6 +721,32 @@ require __DIR__ . '/includes/header.php';
         </form>
       </section>
 
+      <!-- Προτιμήσεις -->
+      <section class="dash-panel" id="preferences" aria-labelledby="preferencesTitle">
+        <div class="dash-panel-head">
+          <div>
+            <p class="dash-panel-kicker">Προτιμήσεις</p>
+            <h2 id="preferencesTitle">Εμφάνιση</h2>
+          </div>
+        </div>
+        <fieldset class="theme-options">
+          <legend class="sr-only">Θέμα εμφάνισης</legend>
+          <label class="theme-option">
+            <input type="radio" name="theme" value="system" data-theme-option checked>
+            <span class="theme-option-card"><svg class="icon" aria-hidden="true"><use href="#i-monitor"></use></svg>Σύστημα</span>
+          </label>
+          <label class="theme-option">
+            <input type="radio" name="theme" value="light" data-theme-option>
+            <span class="theme-option-card"><svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg>Φωτεινό</span>
+          </label>
+          <label class="theme-option">
+            <input type="radio" name="theme" value="dark" data-theme-option>
+            <span class="theme-option-card"><svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg>Σκούρο</span>
+          </label>
+        </fieldset>
+        <p class="theme-note">Η επιλογή αποθηκεύεται σε αυτή τη συσκευή. Με το «Σύστημα» ακολουθείται η ρύθμιση του υπολογιστή ή του κινητού σου.</p>
+      </section>
+
       <!-- Στοιχεία λογαριασμού -->
       <section class="dash-panel dash-account" aria-labelledby="accountTitle">
         <div class="dash-panel-head">
