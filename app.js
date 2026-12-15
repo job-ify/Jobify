@@ -252,6 +252,7 @@ function clearSavedJobsStorage() {
 if (!IS_LOGGED_IN) clearSavedJobsStorage();
 
 let savedIds = IS_LOGGED_IN ? new Set((BOOT && BOOT.savedIds) || []) : new Set();
+let appliedIds = IS_LOGGED_IN ? new Set((BOOT && BOOT.appliedIds) || []) : new Set();
 let activeJobId = null;
 let activeJobModalId = null;
 let highlightJobId = null;
@@ -275,6 +276,8 @@ const els = {
   activeFilters: document.getElementById("activeFilters"),
   savedToggle: document.getElementById("savedToggle"),
   savedCount: document.getElementById("savedCount"),
+  savedMenuBadge: document.getElementById("savedMenuBadge"),
+  applicationsMenuBadge: document.getElementById("applicationsMenuBadge"),
   heroJobs: document.getElementById("heroJobs"),
   liveCount: document.getElementById("liveCount"),
   statJobs: document.getElementById("statJobs"),
@@ -613,6 +616,7 @@ function jobCardMarkup(job) {
   const tone = toneForSpecialty(job.specialty);
   const initials = escapeHTML(getInitials(job.company));
   const isSaved = savedIds.has(job.id);
+  const isApplied = appliedIds.has(job.id);
   const isNew = highlightJobId === job.id;
   const isOwn = isOwnJob(job);
 
@@ -661,15 +665,20 @@ function jobCardMarkup(job) {
                  Δες αιτήσεις
                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
                </a>`
-            : `<button
-                 class="btn-card"
-                 type="button"
-                 data-apply-job="${escapeHTML(job.id)}"
-                 aria-label="Άμεση αίτηση για τη θέση ${escapeHTML(job.title)}"
-               >
-                 Άμεση αίτηση
-                 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
-               </button>`
+            : isApplied
+              ? `<span class="btn-card btn-card--applied">
+                   Έχεις κάνει αίτηση
+                   <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+                 </span>`
+              : `<button
+                   class="btn-card"
+                   type="button"
+                   data-apply-job="${escapeHTML(job.id)}"
+                   aria-label="Άμεση αίτηση για τη θέση ${escapeHTML(job.title)}"
+                 >
+                   Άμεση αίτηση
+                   <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                 </button>`
         }
       </div>
     </article>
@@ -716,6 +725,12 @@ function renderActiveFilters() {
   els.activeFilters.hidden = chips.length === 0;
 }
 
+function syncMenuBadge(badge, count) {
+  if (!badge) return;
+  badge.textContent = String(count);
+  badge.hidden = count <= 0;
+}
+
 function updateFeedUI(count) {
   const currentJobs = jobs.length;
   const savedCount = [...savedIds].filter((id) => Boolean(getJobById(id))).length;
@@ -732,6 +747,7 @@ function updateFeedUI(count) {
   els.savedToggle.classList.toggle("is-active", state.onlySaved);
   els.savedToggle.setAttribute("aria-pressed", String(state.onlySaved));
   els.savedCount.textContent = String(savedCount);
+  syncMenuBadge(els.savedMenuBadge, savedCount);
 
   els.statJobs.textContent = String(currentJobs);
   els.liveCount.textContent = String(currentJobs);
@@ -1325,11 +1341,19 @@ function openJobModal(jobId, options = {}) {
   els.jobModalDescription.textContent = job.description || "Δεν υπάρχει περιγραφή.";
 
   if (isOwnJob(job)) {
+    els.jobModalApplyBtn.classList.remove("is-applied");
     els.jobModalApplyBtn.innerHTML = `Δες αιτήσεις <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>`;
     els.jobModalApplyBtn.onclick = () => {
       window.location.href = ownJobApplicationsUrl(job.id);
     };
+  } else if (appliedIds.has(job.id)) {
+    els.jobModalApplyBtn.classList.add("is-applied");
+    els.jobModalApplyBtn.innerHTML = `Έχεις κάνει αίτηση <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>`;
+    els.jobModalApplyBtn.onclick = () => {
+      window.location.href = "dashboard.php#applications";
+    };
   } else {
+    els.jobModalApplyBtn.classList.remove("is-applied");
     els.jobModalApplyBtn.innerHTML = `Άμεση αίτηση <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>`;
     els.jobModalApplyBtn.onclick = () => {
       const id = activeJobModalId;
@@ -1361,6 +1385,17 @@ function openApplyModal(jobId) {
   /* Ο εργοδότης δεν κάνει αίτηση στη δική του αγγελία· βλέπει τις αιτήσεις. */
   if (isOwnJob(job)) {
     window.location.href = ownJobApplicationsUrl(job.id);
+    return;
+  }
+
+  /* Αν έχει ήδη σταλεί αίτηση, δεν ξανανοίγει η φόρμα. */
+  if (appliedIds.has(job.id)) {
+    showToast({
+      title: "Έχεις ήδη κάνει αίτηση",
+      message: "Μπορείς να δεις την αίτηση και την κατάστασή της στις «Αιτήσεις μου».",
+      variant: "info",
+      duration: 6000
+    });
     return;
   }
 
@@ -1445,6 +1480,12 @@ async function submitApply(event) {
 
     const applicantName = els.applyName.value.trim().split(/\s+/)[0] || "και καλή επιτυχία";
 
+    const applicationsCount = Number(els.applicationsMenuBadge?.textContent || 0) + 1;
+    syncMenuBadge(els.applicationsMenuBadge, applicationsCount);
+
+    appliedIds.add(job.id);
+    renderJobs();
+
     els.successJobTitle.textContent = job.title;
     els.successCompany.textContent = job.company;
     els.applyFormView.hidden = true;
@@ -1463,6 +1504,8 @@ async function submitApply(event) {
     });
   } catch (error) {
     if (error.code === "already_applied") {
+      appliedIds.add(job.id);
+      renderJobs();
       showToast({
         title: "Έχεις ήδη κάνει αίτηση",
         message: "Μπορείς να δεις την αίτηση και την κατάστασή της στον πίνακα του λογαριασμού σου.",
