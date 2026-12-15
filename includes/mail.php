@@ -42,7 +42,7 @@ function app_url(string $path): string
     return rtrim((string) mail_config()['base_url'], '/') . '/' . ltrim($path, '/');
 }
 
-function send_mail(string $to, string $subject, string $body): bool
+function send_mail(string $to, string $subject, string $body, ?string $html = null): bool
 {
     $config = mail_config();
 
@@ -69,8 +69,14 @@ function send_mail(string $to, string $subject, string $body): bool
             $mailer->setFrom((string) ($config['from_email'] ?? ''), (string) ($config['from_name'] ?? 'Jobify'));
             $mailer->addAddress($to);
             $mailer->Subject = $subject;
-            $mailer->Body = $body;
-            $mailer->isHTML(false);
+            if ($html !== null) {
+                $mailer->isHTML(true);
+                $mailer->Body = $html;
+                $mailer->AltBody = $body;
+            } else {
+                $mailer->isHTML(false);
+                $mailer->Body = $body;
+            }
             $mailer->send();
 
             return true;
