@@ -42,6 +42,7 @@ if (trim((string) $displayName) === '') {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F59E0B'/%3E%3Cpath d='M35 8 17 36h12l-2 20 20-30H35l2-18Z' fill='%230F172A'/%3E%3C/svg%3E">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <?= $headExtra ?? '' ?>
 </head>
