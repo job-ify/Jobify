@@ -264,6 +264,26 @@ img,svg{display:block}
 .employer-stats strong{display:block;font-size:1.25rem;font-weight:800;color:var(--amber)}
 .employer-stats span{display:block;margin-top:2px;font-size:9.5px;color:var(--slate-400)}
 
+/* FAQ (inside employer / "Γιατί Jobify" section) */
+.faq-block{margin-top:34px;padding-top:30px;border-top:1px solid rgba(255,255,255,.1)}
+.faq-head{max-width:640px}
+.faq-head h2{margin-top:10px;font-size:clamp(1.5rem,2.6vw,2rem);font-weight:800;line-height:1.15;letter-spacing:-.035em;color:#fff}
+.faq-lede{margin-top:10px;font-size:13px;line-height:1.7;color:rgba(248,250,252,.7)}
+.faq-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px;align-items:start}
+.faq-col{display:flex;flex-direction:column;gap:12px;min-width:0;align-self:start}
+.faq-item{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;transition:border-color .18s,background-color .18s}
+.faq-item:hover{border-color:rgba(245,158,11,.35);background:rgba(255,255,255,.07)}
+.faq-item[open]{border-color:rgba(245,158,11,.28);background:rgba(255,255,255,.06)}
+.faq-question{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:16px 18px;font-size:13px;font-weight:700;line-height:1.5;color:#fff;cursor:pointer;list-style:none}
+.faq-question::-webkit-details-marker{display:none}
+.faq-question span{min-width:0}
+.faq-icon{flex:none;width:16px;height:16px;margin-top:2px;color:var(--amber);transition:transform .2s var(--ease-out)}
+.faq-item[open] .faq-icon{transform:rotate(180deg)}
+.faq-answer{padding:0 18px 16px}
+.faq-answer p{font-size:12.5px;line-height:1.75;color:rgba(248,250,252,.76)}
+.faq-link{color:#fbbf24;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.faq-link:hover{color:#fcd34d}
+
 /* Footer */
 .site-footer{padding:52px 0 24px;background:var(--surface);border-top:1px solid var(--slate-200)}
 .footer-grid{display:grid;grid-template-columns:1.7fr .8fr .9fr 1.2fr;gap:36px}
@@ -369,6 +389,7 @@ textarea.form-control{min-height:110px;resize:vertical}
   .cta-label-short{display:inline}
   .steps-grid{grid-template-columns:1fr}
   .form-grid,.check-grid{grid-template-columns:1fr}
+  .faq-list{grid-template-columns:1fr}
 }
 @media (max-width: 640px){
   .container{width:min(1180px,calc(100% - 24px))}
@@ -378,6 +399,8 @@ textarea.form-control{min-height:110px;resize:vertical}
   .hero-stats{gap:16px}
   .stat{padding-right:0;margin-right:0;border-right:0;min-width:90px}
   .section-head{align-items:flex-start}
+  .faq-question{padding:14px 14px}
+  .faq-answer{padding:0 14px 14px}
   .footer-grid{grid-template-columns:1fr}
   .modal{padding:10px}
   .modal-head,.modal-body{padding:16px}

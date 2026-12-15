@@ -297,6 +297,80 @@ require __DIR__ . '/includes/header.php';
             </div>
           </aside>
         </div>
+
+        <div class="faq-block" aria-labelledby="faqTitle">
+          <div class="faq-head">
+            <p class="section-eyebrow section-eyebrow--light"><span class="eyebrow-line" aria-hidden="true"></span> Γιατί Jobify</p>
+            <h2 id="faqTitle">Συχνές ερωτήσεις</h2>
+            <p class="faq-lede">Μερικές σύντομες απαντήσεις για να ξεκινήσετε με σιγουριά.</p>
+          </div>
+
+          <div class="faq-list">
+            <div class="faq-col">
+              <details class="faq-item" name="jobify-faq">
+                <summary class="faq-question">
+                  <span>Τι είναι το Jobify;</span>
+                  <svg class="icon faq-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                </summary>
+                <div class="faq-answer">
+                  <p>Το Jobify είναι μια φιλική ψηφιακή πλατφόρμα που συνδέει αποφοίτους ΕΠΑΛ με την αγορά εργασίας, φέρνοντας κοντά υποψηφίους και επιχειρήσεις με απλό και διαφανή τρόπο.</p>
+                </div>
+              </details>
+
+              <details class="faq-item" name="jobify-faq">
+                <summary class="faq-question">
+                  <span>Χρειάζεται να έχω βιογραφικό;</span>
+                  <svg class="icon faq-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                </summary>
+                <div class="faq-answer">
+                  <p>Όχι, δεν απαιτείται βιογραφικό. Μπορείτε να κάνετε αίτηση συμπληρώνοντας λίγα βασικά στοιχεία, ώστε η διαδικασία να είναι γρήγορη και απλή για όλους.</p>
+                </div>
+              </details>
+
+              <details class="faq-item" name="jobify-faq">
+                <summary class="faq-question">
+                  <span>Πώς θα επικοινωνήσει η επιχείρηση μαζί μου;</span>
+                  <svg class="icon faq-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                </summary>
+                <div class="faq-answer">
+                  <p>Η επικοινωνία γίνεται απευθείας μέσω τηλεφώνου ή email, ώστε η επιχείρηση και ο υποψήφιος να συνεννοούνται εύκολα και χωρίς καθυστερήσεις.</p>
+                </div>
+              </details>
+            </div>
+
+            <div class="faq-col">
+              <details class="faq-item" name="jobify-faq">
+                <summary class="faq-question">
+                  <span>Σε ποιους απευθύνεται;</span>
+                  <svg class="icon faq-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                </summary>
+                <div class="faq-answer">
+                  <p>Το Jobify απευθύνεται σε αποφοίτους ΕΠΑΛ που αναζητούν την επόμενη επαγγελματική τους ευκαιρία, καθώς και σε επιχειρήσεις που θέλουν να προσλάβουν άτομα με τις πρακτικές δεξιότητες που προσφέρει η εκπαίδευση των ΕΠΑΛ.</p>
+                </div>
+              </details>
+
+              <details class="faq-item" name="jobify-faq">
+                <summary class="faq-question">
+                  <span>Τι σημαίνει «Μαθητεία / Πρακτική»;</span>
+                  <svg class="icon faq-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                </summary>
+                <div class="faq-answer">
+                  <p>Πρόκειται για θέσεις που απευθύνονται σε άτομα που θέλουν να αποκτήσουν εργασιακή εμπειρία στον κλάδο τους. Μπορούν να κάνουν αίτηση όποιοι πληρούν τις απαιτήσεις της συγκεκριμένης αγγελίας.</p>
+                </div>
+              </details>
+
+              <details class="faq-item" name="jobify-faq">
+                <summary class="faq-question">
+                  <span>Πώς μπορώ να επικοινωνήσω με το Jobify;</span>
+                  <svg class="icon faq-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                </summary>
+                <div class="faq-answer">
+                  <p>Μπορείτε να μας στείλετε μήνυμα στο <a class="faq-link" href="mailto:info@jobify.gr">info@jobify.gr</a> και θα χαρούμε να σας βοηθήσουμε.</p>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
