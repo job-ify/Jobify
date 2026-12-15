@@ -619,3 +619,8 @@ a.dash-applicants:hover strong{color:var(--blue-700)}
 .dash-applicants strong{font-size:18px;font-weight:800;color:var(--navy-900)}
 .dash-applicants.has-applicants strong{color:var(--blue-700)}
 .mini-note--pending{color:#92400e}
+
+.job-title-btn{display:block;width:100%;padding:0;margin:0;border:0;background:none;text-align:left;cursor:pointer}
+.job-title-btn:hover .job-title,.job-title-btn:focus-visible .job-title{color:var(--amber-700);text-decoration:underline;text-decoration-color:rgba(245,158,11,.45);text-underline-offset:3px}
+.job-title-btn:focus-visible{outline:2px solid rgba(245,158,11,.45);outline-offset:4px;border-radius:8px}
+.job-modal-description{margin-top:4px}

@@ -253,6 +253,7 @@ if (!IS_LOGGED_IN) clearSavedJobsStorage();
 
 let savedIds = IS_LOGGED_IN ? new Set((BOOT && BOOT.savedIds) || []) : new Set();
 let activeJobId = null;
+let activeJobModalId = null;
 let highlightJobId = null;
 
 /* ---------- DOM references ---------- */
@@ -313,6 +314,18 @@ const els = {
   postLicense: document.getElementById("postLicense"),
   postUrgent: document.getElementById("postUrgent"),
   postDescCount: document.getElementById("postDescCount"),
+  jobModal: document.getElementById("jobModal"),
+  jobModalTitle: document.getElementById("jobModalTitle"),
+  jobModalCompany: document.getElementById("jobModalCompany"),
+  jobModalCompanyLine: document.getElementById("jobModalCompanyLine"),
+  jobModalLocation: document.getElementById("jobModalLocation"),
+  jobModalPostedAt: document.getElementById("jobModalPostedAt"),
+  jobModalSalary: document.getElementById("jobModalSalary"),
+  jobModalLogo: document.getElementById("jobModalLogo"),
+  jobModalLogoLetter: document.getElementById("jobModalLogoLetter"),
+  jobModalBadges: document.getElementById("jobModalBadges"),
+  jobModalDescription: document.getElementById("jobModalDescription"),
+  jobModalApplyBtn: document.getElementById("jobModalApplyBtn"),
   toastStack: document.getElementById("toastStack"),
   year: document.getElementById("year")
 };
@@ -576,10 +589,29 @@ function ownJobApplicationsUrl(jobId) {
   return `dashboard.php?job=${encodeURIComponent(jobId)}#applications-received`;
 }
 
+function jobBadgesMarkup(job) {
+  const typeBadge = typeBadgeFor(job.type);
+  return `
+    <span class="badge ${typeBadge.className}">
+      <svg class="icon" aria-hidden="true"><use href="#${typeBadge.icon}"></use></svg>
+      ${typeBadge.label}
+    </span>
+    ${
+      job.urgent
+        ? `<span class="badge badge--blue"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg> Απάντηση σύντομα</span>`
+        : ""
+    }
+    ${
+      job.licenseRequired
+        ? `<span class="badge badge--license"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg> Απαιτείται άδεια</span>`
+        : ""
+    }
+  `;
+}
+
 function jobCardMarkup(job) {
   const tone = toneForSpecialty(job.specialty);
   const initials = escapeHTML(getInitials(job.company));
-  const typeBadge = typeBadgeFor(job.type);
   const isSaved = savedIds.has(job.id);
   const isNew = highlightJobId === job.id;
   const isOwn = isOwnJob(job);
@@ -609,24 +641,13 @@ function jobCardMarkup(job) {
         </button>
       </div>
 
-      <h3 class="job-title">${escapeHTML(job.title)}</h3>
+      <button class="job-title-btn" type="button" data-open-job="${escapeHTML(job.id)}" aria-label="Δες λεπτομέρειες για ${escapeHTML(job.title)}">
+        <span class="job-title">${escapeHTML(job.title)}</span>
+      </button>
       <p class="job-desc">${escapeHTML(job.description)}</p>
 
       <div class="job-badges">
-        <span class="badge ${typeBadge.className}">
-          <svg class="icon" aria-hidden="true"><use href="#${typeBadge.icon}"></use></svg>
-          ${typeBadge.label}
-        </span>
-        ${
-          job.urgent
-            ? `<span class="badge badge--blue"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg> Απάντηση σύντομα</span>`
-            : ""
-        }
-        ${
-          job.licenseRequired
-            ? `<span class="badge badge--license"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg> Απαιτείται άδεια</span>`
-            : ""
-        }
+        ${jobBadgesMarkup(job)}
       </div>
 
       <div class="job-footer">
@@ -1070,6 +1091,18 @@ function bindEvents() {
     const applyButton = event.target.closest("[data-apply-job]");
     if (applyButton) {
       openApplyModal(applyButton.dataset.applyJob);
+      return;
+    }
+
+    const openJobButton = event.target.closest("[data-open-job]");
+    if (openJobButton) {
+      openJobModal(openJobButton.dataset.openJob);
+      return;
+    }
+
+    const card = event.target.closest(".job-card[data-job-id]");
+    if (card && !event.target.closest("a, button, input, select, textarea, label")) {
+      openJobModal(card.dataset.jobId);
     }
   });
 
@@ -1097,14 +1130,17 @@ function bindEvents() {
   });
 
   /* Close modal via backdrop / close buttons */
-  [els.applyModal, els.postModal].forEach((modal) => {
+  [els.applyModal, els.postModal, els.jobModal].forEach((modal) => {
+    if (!modal) return;
     modal.addEventListener("click", (event) => {
       if (!event.target.closest("[data-close-modal]")) return;
 
       if (modal === els.applyModal) {
         closeApplyModal();
-      } else {
+      } else if (modal === els.postModal) {
         closePostModal();
+      } else if (modal === els.jobModal) {
+        closeJobModal();
       }
     });
   });
@@ -1119,6 +1155,8 @@ function bindEvents() {
         closeApplyModal();
       } else if (activeModal === els.postModal) {
         closePostModal();
+      } else if (activeModal === els.jobModal) {
+        closeJobModal();
       } else {
         closeModal();
       }
@@ -1235,6 +1273,83 @@ function validatePostForm() {
 
   if (!isValid) focusFirstInvalid(els.postForm);
   return isValid;
+}
+
+/* ---------- Job details modal ---------- */
+
+function jobPublicId(jobId) {
+  const value = String(jobId ?? "");
+  return value.startsWith("job-") ? value.slice(4) : value;
+}
+
+function resolveJobId(rawValue) {
+  const value = String(rawValue ?? "").trim();
+  if (!value) return null;
+  if (getJobById(value)) return value;
+  const prefixed = `job-${value}`;
+  return getJobById(prefixed) ? prefixed : null;
+}
+
+function setJobUrl(jobId) {
+  const url = new URL(window.location.href);
+  url.search = "";
+  url.hash = "";
+  url.searchParams.set("job", jobPublicId(jobId));
+  window.history.replaceState(null, "", url.pathname + "?" + url.searchParams.toString());
+}
+
+function clearJobUrl() {
+  const params = new URLSearchParams(window.location.search);
+  if (!params.has("job")) return;
+  window.history.replaceState(null, "", window.location.pathname);
+}
+
+function openJobModal(jobId, options = {}) {
+  const { updateUrl = true } = options;
+  const job = getJobById(jobId);
+  if (!job || !els.jobModal) return;
+
+  activeJobModalId = job.id;
+
+  if (updateUrl) setJobUrl(job.id);
+
+  els.jobModalTitle.textContent = job.title;
+  els.jobModalCompany.textContent = job.company;
+  els.jobModalCompanyLine.textContent = job.company;
+  els.jobModalLocation.textContent = job.location;
+  els.jobModalPostedAt.textContent = job.postedAt;
+  els.jobModalSalary.textContent = job.salary;
+  els.jobModalLogo.dataset.tone = toneForSpecialty(job.specialty);
+  els.jobModalLogoLetter.textContent = getInitials(job.company);
+  els.jobModalBadges.innerHTML = jobBadgesMarkup(job);
+  els.jobModalDescription.textContent = job.description || "Δεν υπάρχει περιγραφή.";
+
+  if (isOwnJob(job)) {
+    els.jobModalApplyBtn.innerHTML = `Δες αιτήσεις <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>`;
+    els.jobModalApplyBtn.onclick = () => {
+      window.location.href = ownJobApplicationsUrl(job.id);
+    };
+  } else {
+    els.jobModalApplyBtn.innerHTML = `Άμεση αίτηση <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>`;
+    els.jobModalApplyBtn.onclick = () => {
+      const id = activeJobModalId;
+      closeJobModal({ restoreFocus: false, clearUrl: true });
+      openApplyModal(id);
+    };
+  }
+
+  const dialog = els.jobModal.querySelector(".modal-dialog");
+  if (dialog) dialog.scrollTop = 0;
+
+  openModal(els.jobModal);
+}
+
+function closeJobModal(options = {}) {
+  const { restoreFocus = true, clearUrl = true } = options;
+  if (!els.jobModal) return;
+  closeModal(els.jobModal, restoreFocus);
+  if (clearUrl) clearJobUrl();
+  activeJobModalId = null;
 }
 
 /* ---------- Apply flow ---------- */
@@ -1536,6 +1651,56 @@ function bindFormEvents() {
 
 /* ---------- Init ---------- */
 
+function highlightJob(jobId) {
+  const job = getJobById(jobId);
+  if (!job) return;
+
+  /* Reset filters so the linked job is visible. */
+  state.keyword = "";
+  state.specialty = "";
+  state.location = "";
+  state.apprenticeship = false;
+  state.onlySaved = false;
+  if (els.keyword) els.keyword.value = "";
+  if (els.specialtyFilter) els.specialtyFilter.value = "";
+  if (els.locationFilter) els.locationFilter.value = "";
+  if (els.apprenticeshipToggle) els.apprenticeshipToggle.checked = false;
+
+  highlightJobId = jobId;
+  renderJobs();
+
+  const scrollToHighlightedCard = () => {
+    const card = [...(els.jobsGrid?.querySelectorAll("[data-job-id]") || [])].find(
+      (el) => el.dataset.jobId === jobId
+    );
+
+    if (card) {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      card.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+      return true;
+    }
+
+    scrollToJobs();
+    return false;
+  };
+
+  window.requestAnimationFrame(() => {
+    if (!scrollToHighlightedCard()) {
+      window.setTimeout(scrollToHighlightedCard, 120);
+    }
+  });
+
+  window.setTimeout(() => {
+    if (highlightJobId === jobId) {
+      highlightJobId = null;
+      const activeCard = [...(els.jobsGrid?.querySelectorAll("[data-job-id]") || [])].find(
+        (el) => el.dataset.jobId === jobId
+      );
+      activeCard?.classList.remove("job-card--new");
+    }
+  }, 4200);
+}
+
 function openFromQuery() {
   const params = new URLSearchParams(window.location.search);
 
@@ -1545,10 +1710,16 @@ function openFromQuery() {
     return;
   }
 
-  const jobId = params.get("job");
-  if (jobId && getJobById(jobId)) {
+  const applyId = resolveJobId(params.get("apply"));
+  if (applyId) {
     window.history.replaceState(null, "", window.location.pathname);
-    window.setTimeout(() => openApplyModal(jobId), 120);
+    window.setTimeout(() => openApplyModal(applyId), 120);
+    return;
+  }
+
+  const jobId = resolveJobId(params.get("job"));
+  if (jobId) {
+    window.setTimeout(() => openJobModal(jobId, { updateUrl: true }), 120);
   }
 }
 
