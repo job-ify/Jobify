@@ -232,6 +232,9 @@ img,svg{display:block}
 .btn-card .icon{width:13px;height:13px;color:var(--amber)}
 .btn-card:hover{color:var(--navy-900);background:var(--amber);border-color:var(--amber)}
 .btn-card:hover .icon{color:var(--navy-900)}
+.btn-card--applied,.btn-submit.is-applied{color:var(--green-600);background:var(--green-50);border-color:#a7f3d0;box-shadow:none}
+.btn-card--applied .icon,.btn-submit.is-applied .icon{color:var(--green-600)}
+.btn-card--applied:hover,.btn-submit.is-applied:hover{color:var(--green-600);background:var(--green-50);border-color:#a7f3d0;box-shadow:none}
 .feed-trust{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:26px;font-size:10.5px;color:var(--slate-500);text-align:center}
 .empty-state{padding:56px 24px;text-align:center;background:var(--surface);border:1px dashed var(--slate-300);border-radius:var(--radius-lg)}
 .empty-icon{display:grid;place-items:center;width:60px;height:60px;margin:0 auto 18px;color:var(--amber-700);background:var(--amber-50);border:1px solid #fde68a;border-radius:17px}
@@ -726,6 +729,8 @@ a.dash-applicants:hover strong{color:var(--blue-700)}
 [data-theme="dark"] .btn-dark,[data-theme="dark"] .btn-card{color:#fff;background:#334155;border-color:#334155}
 [data-theme="dark"] .btn-dark:hover{background:#475569;border-color:#475569}
 [data-theme="dark"] .btn-card:hover{color:var(--navy-900);background:var(--amber);border-color:var(--amber)}
+[data-theme="dark"] .btn-card--applied,[data-theme="dark"] .btn-submit.is-applied{color:var(--green-600);background:var(--green-50);border-color:rgba(52,211,153,.32)}
+[data-theme="dark"] .btn-card--applied:hover,[data-theme="dark"] .btn-submit.is-applied:hover{color:var(--green-600);background:var(--green-50);border-color:rgba(52,211,153,.32)}
 [data-theme="dark"] .nav-toggle[aria-expanded="true"]{color:#fff;background:#334155;border-color:#334155}
 [data-theme="dark"] .step-icon{background:var(--slate-100);border:1px solid var(--slate-200)}
 [data-theme="dark"] .chip-clear:hover{color:var(--navy-900);background:var(--amber)}

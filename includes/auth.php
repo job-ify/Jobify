@@ -290,6 +290,17 @@ function saved_job_ids(PDO $pdo, int $userId): array
     return array_map(static fn (array $row): string => (string) $row['job_id'], $stmt->fetchAll());
 }
 
+/**
+ * @return list<string>
+ */
+function applied_job_ids(PDO $pdo, int $userId): array
+{
+    $stmt = $pdo->prepare('SELECT job_id FROM applications WHERE user_id = :user_id ORDER BY created_at DESC');
+    $stmt->execute([':user_id' => $userId]);
+
+    return array_map(static fn (array $row): string => (string) $row['job_id'], $stmt->fetchAll());
+}
+
 function json_response(array $payload, int $status = 200): never
 {
     http_response_code($status);

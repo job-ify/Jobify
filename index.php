@@ -35,6 +35,7 @@ $appData = [
     ] : null,
     'csrf' => csrf_token(),
     'savedIds' => $authUser !== null ? saved_job_ids($pdo, (int) $authUser['id']) : [],
+    'appliedIds' => $authUser !== null ? applied_job_ids($pdo, (int) $authUser['id']) : [],
     'jobs' => array_map(static function (array $job) use ($authUser): array {
         $client = job_to_client($job);
         $client['isMine'] = $authUser !== null
