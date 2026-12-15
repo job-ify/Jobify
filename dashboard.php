@@ -230,7 +230,8 @@ if ($isEmployer) {
 
     $receivedSql = 'SELECT a.*, j.title AS job_title, j.company AS job_company,
             j.location AS job_location, j.type AS job_type, j.specialty AS job_specialty,
-            u.email AS applicant_email, u.city AS applicant_city
+            u.email AS applicant_email, u.city AS applicant_city,
+            u.github_url AS applicant_github_url, u.linkedin_url AS applicant_linkedin_url
         FROM applications a
         JOIN jobs j ON j.id = a.job_id
         LEFT JOIN users u ON u.id = a.user_id
@@ -506,8 +507,11 @@ require __DIR__ . '/includes/header.php';
             <?php foreach ($receivedApplications as $application): ?>
               <?php
                 $status = $statusMap[$application['status']] ?? $statusMap['pending'];
-                $githubHref = safe_profile_link($application['github_url'] ?? null, 'github.com');
-                $linkedinHref = safe_profile_link($application['linkedin_url'] ?? null, 'linkedin.com');
+                /* Πρώτα τα τρέχοντα links του προφίλ και ως εφεδρεία ό,τι είχε «παγώσει» στην αίτηση. */
+                $githubHref = safe_profile_link($application['applicant_github_url'] ?? null, 'github.com')
+                    ?? safe_profile_link($application['github_url'] ?? null, 'github.com');
+                $linkedinHref = safe_profile_link($application['applicant_linkedin_url'] ?? null, 'linkedin.com')
+                    ?? safe_profile_link($application['linkedin_url'] ?? null, 'linkedin.com');
                 $applicantData = [
                     'name' => (string) $application['full_name'],
                     'phone' => (string) $application['phone'],
