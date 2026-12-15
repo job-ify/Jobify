@@ -73,7 +73,7 @@ function current_user(?PDO $pdo = null): ?array
         return $cached = null;
     }
 
-    $stmt = $pdo->prepare('SELECT id, username, email, full_name, phone, specialty, city, role, company_name, created_at FROM users WHERE id = :id LIMIT 1');
+    $stmt = $pdo->prepare('SELECT id, username, email, full_name, phone, specialty, city, role, company_name, github_url, linkedin_url, created_at FROM users WHERE id = :id LIMIT 1');
     $stmt->execute([':id' => $id]);
     $user = $stmt->fetch();
 

@@ -8,7 +8,9 @@
  */
 return [
     'driver' => 'smtp',                       // 'smtp' ή 'log'
-    'base_url' => 'https://example.com/jobify', // το δημόσιο URL της εφαρμογής (χωρίς / στο τέλος)
+    'env' => 'prod',                          // 'dev' (localhost:8000) ή 'prod' (https://jobify.gr)
+    // Τα URL ανά περιβάλλον είναι ήδη ορισμένα στο includes/mail.php. Για άλλο URL:
+    // 'base_urls' => ['dev' => 'http://localhost:8000', 'prod' => 'https://jobify.gr'],
 
     'host' => 'smtp.example.com',
     'port' => 587,

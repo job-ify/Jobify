@@ -18,6 +18,36 @@ $isEmployer = ($user['role'] ?? 'graduate') === 'employer';
 $errors = [];
 $old = [];
 
+/**
+ * Επιστρέφει ένα ασφαλές http(s) href για σύνδεσμο προφίλ, μόνο αν ο host
+ * ανήκει στο επιτρεπόμενο site (github.com / linkedin.com).
+ */
+function dash_profile_link(mixed $value, string $host): ?string
+{
+    $value = trim((string) ($value ?? ''));
+    if ($value === '' || mb_strlen($value) > 255) {
+        return null;
+    }
+
+    $parts = parse_url($value);
+    if (!is_array($parts)) {
+        return null;
+    }
+
+    $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+    $linkHost = strtolower((string) ($parts['host'] ?? ''));
+    $linkHost = preg_replace('/^www\./', '', $linkHost) ?? $linkHost;
+
+    if (!in_array($scheme, ['http', 'https'], true)) {
+        return null;
+    }
+    if ($linkHost !== $host && !str_ends_with($linkHost, '.' . $host)) {
+        return null;
+    }
+
+    return $value;
+}
+
 /* --------------------------------------------------------------------------
    POST actions (PRG)
    -------------------------------------------------------------------------- */
@@ -33,6 +63,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'specialty' => (string) ($_POST['specialty'] ?? ''),
             'city' => (string) ($_POST['city'] ?? ''),
             'company_name' => trim((string) ($_POST['company_name'] ?? '')),
+            'github_url' => trim((string) ($_POST['github_url'] ?? '')),
+            'linkedin_url' => trim((string) ($_POST['linkedin_url'] ?? '')),
         ];
 
         if ($isEmployer) {
@@ -75,10 +107,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors['city'] = 'Άγνωστη περιοχή.';
         }
 
+        $githubUrl = null;
+        $linkedinUrl = null;
+        if ($isEmployer) {
+            /* Τα links προφίλ αφορούν τους απόφοιτους. */
+            $old['github_url'] = (string) ($user['github_url'] ?? '');
+            $old['linkedin_url'] = (string) ($user['linkedin_url'] ?? '');
+            $githubUrl = $old['github_url'] !== '' ? $old['github_url'] : null;
+            $linkedinUrl = $old['linkedin_url'] !== '' ? $old['linkedin_url'] : null;
+        } else {
+            $normalizeProfileUrl = static function (string $value, array $hosts): ?string {
+                $value = trim($value);
+                if ($value === '') {
+                    return null;
+                }
+                if (!preg_match('#^https?://#i', $value)) {
+                    $value = 'https://' . ltrim($value, '/');
+                }
+                if (mb_strlen($value) > 255) {
+                    return null;
+                }
+                $parts = parse_url($value);
+                if (!is_array($parts)) {
+                    return null;
+                }
+                $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+                $host = strtolower((string) ($parts['host'] ?? ''));
+                $host = preg_replace('/^www\./', '', $host) ?? $host;
+                if (!in_array($scheme, ['http', 'https'], true) || $host === '') {
+                    return null;
+                }
+                $allowed = false;
+                foreach ($hosts as $allowedHost) {
+                    if ($host === $allowedHost || str_ends_with($host, '.' . $allowedHost)) {
+                        $allowed = true;
+                        break;
+                    }
+                }
+                return $allowed ? $value : null;
+            };
+
+            if ($old['github_url'] !== '') {
+                $githubUrl = $normalizeProfileUrl($old['github_url'], ['github.com']);
+                if ($githubUrl === null) {
+                    $errors['github_url'] = 'Βάλε ένα έγκυρο link GitHub (π.χ. https://github.com/username).';
+                }
+            }
+
+            if ($old['linkedin_url'] !== '') {
+                $linkedinUrl = $normalizeProfileUrl($old['linkedin_url'], ['linkedin.com']);
+                if ($linkedinUrl === null) {
+                    $errors['linkedin_url'] = 'Βάλε ένα έγκυρο link LinkedIn (π.χ. https://www.linkedin.com/in/username).';
+                }
+            }
+        }
+
         if ($errors === []) {
             $update = $pdo->prepare('UPDATE users
                 SET full_name = :full_name, email = :email, phone = :phone, specialty = :specialty, city = :city,
-                    company_name = :company_name
+                    company_name = :company_name, github_url = :github_url, linkedin_url = :linkedin_url
                 WHERE id = :id');
             $update->execute([
                 ':full_name' => $old['full_name'],
@@ -87,6 +174,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':specialty' => $old['specialty'] !== '' ? $old['specialty'] : null,
                 ':city' => $old['city'] !== '' ? $old['city'] : null,
                 ':company_name' => $isEmployer ? $old['company_name'] : ($user['company_name'] ?? null),
+                ':github_url' => $githubUrl,
+                ':linkedin_url' => $linkedinUrl,
                 ':id' => $userId,
             ]);
 
@@ -251,6 +340,8 @@ $profile = [
     'specialty' => $old['specialty'] ?? (string) ($user['specialty'] ?? ''),
     'city' => $old['city'] ?? (string) ($user['city'] ?? ''),
     'company_name' => $old['company_name'] ?? (string) ($user['company_name'] ?? ''),
+    'github_url' => $old['github_url'] ?? (string) ($user['github_url'] ?? ''),
+    'linkedin_url' => $old['linkedin_url'] ?? (string) ($user['linkedin_url'] ?? ''),
 ];
 
 $displayName = trim((string) ($user['full_name'] ?? '')) !== '' ? (string) $user['full_name'] : (string) $user['username'];
@@ -486,6 +577,23 @@ require __DIR__ . '/includes/header.php';
                   <p class="dash-item-meta">
                     Για «<a href="dashboard.php?job=<?= e($application['job_id']) ?>#applications-received"><?= e($application['job_title']) ?></a>»
                   </p>
+                  <?php
+                    $githubHref = dash_profile_link($application['github_url'] ?? null, 'github.com');
+                    $linkedinHref = dash_profile_link($application['linkedin_url'] ?? null, 'linkedin.com');
+                  ?>
+                  <?php if ($githubHref !== null || $linkedinHref !== null): ?>
+                    <p class="dash-item-meta dash-item-social">
+                      <?php if ($githubHref !== null): ?>
+                        <a href="<?= e($githubHref) ?>" target="_blank" rel="noopener noreferrer">GitHub</a>
+                      <?php endif; ?>
+                      <?php if ($githubHref !== null && $linkedinHref !== null): ?>
+                        <span aria-hidden="true">·</span>
+                      <?php endif; ?>
+                      <?php if ($linkedinHref !== null): ?>
+                        <a href="<?= e($linkedinHref) ?>" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                      <?php endif; ?>
+                    </p>
+                  <?php endif; ?>
                   <?php if ((int) $application['has_license'] === 1 || (int) $application['has_driving_license'] === 1): ?>
                     <div class="job-badges">
                       <?php if ((int) $application['has_license'] === 1): ?>
@@ -658,7 +766,7 @@ require __DIR__ . '/includes/header.php';
           <?php endif; ?>
         </div>
 
-        <form method="post" class="dash-form<?= isset($errors['full_name']) || isset($errors['email']) || isset($errors['phone']) || isset($errors['company_name']) || isset($errors['specialty']) || isset($errors['city']) ? ' is-editing' : '' ?>" id="profileForm" action="dashboard.php#profile" novalidate>
+        <form method="post" class="dash-form<?= isset($errors['full_name']) || isset($errors['email']) || isset($errors['phone']) || isset($errors['company_name']) || isset($errors['specialty']) || isset($errors['city']) || isset($errors['github_url']) || isset($errors['linkedin_url']) ? ' is-editing' : '' ?>" id="profileForm" action="dashboard.php#profile" novalidate>
           <?= csrf_input() ?>
           <input type="hidden" name="action" value="update_profile">
           <fieldset class="dash-fields" id="profileFields">
@@ -704,6 +812,18 @@ require __DIR__ . '/includes/header.php';
               <?= jobify_grouped_options(JOBIFY_LOCATION_GROUPS, (string) $profile['city']) ?>
             </select>
             <p class="field-error"><?= e($errors['city'] ?? '') ?></p>
+          </div>
+
+          <div class="form-field<?= isset($errors['github_url']) ? ' has-error' : '' ?>">
+            <label for="profileGithub">GitHub (προαιρετικό)</label>
+            <input class="form-control" type="url" id="profileGithub" name="github_url" value="<?= e($profile['github_url']) ?>" placeholder="https://github.com/username" maxlength="255" inputmode="url">
+            <p class="field-error"><?= e($errors['github_url'] ?? '') ?></p>
+          </div>
+
+          <div class="form-field<?= isset($errors['linkedin_url']) ? ' has-error' : '' ?>">
+            <label for="profileLinkedin">LinkedIn (προαιρετικό)</label>
+            <input class="form-control" type="url" id="profileLinkedin" name="linkedin_url" value="<?= e($profile['linkedin_url']) ?>" placeholder="https://www.linkedin.com/in/username" maxlength="255" inputmode="url">
+            <p class="field-error"><?= e($errors['linkedin_url'] ?? '') ?></p>
           </div>
           <?php endif; ?>
           </fieldset>

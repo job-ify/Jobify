@@ -48,6 +48,39 @@ if ($errors !== []) {
 
 $userId = current_user_id();
 
+/* Τα links του προφίλ μπαίνουν ως snapshot στην αίτηση, ώστε να τα βλέπει ο εργοδότης. */
+$linksStmt = $pdo->prepare('SELECT github_url, linkedin_url FROM users WHERE id = :id LIMIT 1');
+$linksStmt->execute([':id' => $userId]);
+$linksRow = $linksStmt->fetch() ?: [];
+
+$safeProfileLink = static function (mixed $value, string $host): ?string {
+    $value = trim((string) ($value ?? ''));
+    if ($value === '' || mb_strlen($value) > 255) {
+        return null;
+    }
+
+    $parts = parse_url($value);
+    if (!is_array($parts)) {
+        return null;
+    }
+
+    $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+    $linkHost = strtolower((string) ($parts['host'] ?? ''));
+    $linkHost = preg_replace('/^www\./', '', $linkHost) ?? $linkHost;
+
+    if (!in_array($scheme, ['http', 'https'], true)) {
+        return null;
+    }
+    if ($linkHost !== $host && !str_ends_with($linkHost, '.' . $host)) {
+        return null;
+    }
+
+    return $value;
+};
+
+$githubUrl = $safeProfileLink($linksRow['github_url'] ?? null, 'github.com');
+$linkedinUrl = $safeProfileLink($linksRow['linkedin_url'] ?? null, 'linkedin.com');
+
 $exists = $pdo->prepare('SELECT id FROM applications WHERE user_id = :user_id AND job_id = :job_id LIMIT 1');
 $exists->execute([':user_id' => $userId, ':job_id' => $jobId]);
 if ($exists->fetch()) {
@@ -60,8 +93,8 @@ if ($exists->fetch()) {
 
 try {
     $insert = $pdo->prepare('INSERT INTO applications
-        (user_id, job_id, full_name, phone, specialty, has_license, has_driving_license)
-        VALUES (:user_id, :job_id, :full_name, :phone, :specialty, :has_license, :has_driving_license)');
+        (user_id, job_id, full_name, phone, specialty, has_license, has_driving_license, github_url, linkedin_url)
+        VALUES (:user_id, :job_id, :full_name, :phone, :specialty, :has_license, :has_driving_license, :github_url, :linkedin_url)');
     $insert->execute([
         ':user_id' => $userId,
         ':job_id' => $jobId,
@@ -70,6 +103,8 @@ try {
         ':specialty' => $specialty,
         ':has_license' => bool_field($payload, 'license') ? 1 : 0,
         ':has_driving_license' => bool_field($payload, 'driving') ? 1 : 0,
+        ':github_url' => $githubUrl,
+        ':linkedin_url' => $linkedinUrl,
     ]);
 } catch (PDOException $exception) {
     if ((string) $exception->getCode() === '23000') {

@@ -17,7 +17,11 @@ function mail_config(): array
     if ($config === null) {
         $config = [
             'driver' => 'log',
-            'base_url' => 'http://localhost:8000',
+            'env' => 'dev',
+            'base_urls' => [
+                'dev' => 'http://localhost:8000',
+                'prod' => 'https://jobify.gr',
+            ],
             'log_file' => sys_get_temp_dir() . '/jobify-mail.log',
         ];
 
@@ -27,6 +31,13 @@ function mail_config(): array
             if (is_array($loaded)) {
                 $config = array_merge($config, $loaded);
             }
+        }
+
+        // Το base_url προκύπτει από το περιβάλλον (env): 'dev' ή 'prod'.
+        // Ένα ρητό 'base_url' στο config.mail.php έχει προτεραιότητα.
+        if (!isset($config['base_url'])) {
+            $env = (string) $config['env'];
+            $config['base_url'] = $config['base_urls'][$env] ?? $config['base_urls']['dev'];
         }
     }
 

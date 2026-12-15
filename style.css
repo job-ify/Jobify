@@ -526,6 +526,7 @@ body.dash-page{background:var(--slate-50)}
 .dash-item-meta a:hover{text-decoration:underline}
 .dash-contact{color:var(--blue-700);font-weight:700}
 .dash-contact:hover{text-decoration:underline}
+.dash-item-social{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 a.dash-applicants:hover strong{color:var(--blue-700)}
 .dash-item-date{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:10.5px;color:var(--slate-400)}
 .dash-item-date .icon{width:12px;height:12px}
