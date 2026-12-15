@@ -25,6 +25,13 @@ if ($authUser !== null && isset($pdo)) {
 $isEmployerUser = $authUser !== null && ($authUser['role'] ?? 'graduate') === 'employer';
 $isGraduateUser = $authUser !== null && !$isEmployerUser;
 
+$applicationsBadge = 0;
+if ($isGraduateUser && isset($pdo)) {
+    $applicationsCountStmt = $pdo->prepare('SELECT COUNT(*) FROM applications WHERE user_id = :id');
+    $applicationsCountStmt->execute([':id' => (int) $authUser['id']]);
+    $applicationsBadge = (int) $applicationsCountStmt->fetchColumn();
+}
+
 $displayName = $authUser['full_name'] ?? '';
 if (trim((string) $displayName) === '') {
     $displayName = $authUser['username'] ?? '';
@@ -106,10 +113,13 @@ if (trim((string) $displayName) === '') {
                 <a href="dashboard.php#my-jobs"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg> Οι αγγελίες μου</a>
                 <a href="dashboard.php#applications-received"><svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg> Αιτήσεις που έλαβα</a>
               <?php else: ?>
-                <a href="dashboard.php#applications"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg> Αιτήσεις μου</a>
+                <a href="dashboard.php#applications">
+                  <svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg> Αιτήσεις μου
+                  <span class="menu-badge" id="applicationsMenuBadge"<?= $applicationsBadge > 0 ? '' : ' hidden' ?>><?= $applicationsBadge ?></span>
+                </a>
                 <a href="dashboard.php#saved">
                   <svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg> Αποθηκευμένες
-                  <?php if ($savedBadge > 0): ?><span class="menu-badge"><?= $savedBadge ?></span><?php endif; ?>
+                  <span class="menu-badge" id="savedMenuBadge"<?= $savedBadge > 0 ? '' : ' hidden' ?>><?= $savedBadge ?></span>
                 </a>
               <?php endif; ?>
               <a href="dashboard.php#profile"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg> Το προφίλ μου</a>

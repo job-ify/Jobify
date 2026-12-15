@@ -275,6 +275,8 @@ const els = {
   activeFilters: document.getElementById("activeFilters"),
   savedToggle: document.getElementById("savedToggle"),
   savedCount: document.getElementById("savedCount"),
+  savedMenuBadge: document.getElementById("savedMenuBadge"),
+  applicationsMenuBadge: document.getElementById("applicationsMenuBadge"),
   heroJobs: document.getElementById("heroJobs"),
   liveCount: document.getElementById("liveCount"),
   statJobs: document.getElementById("statJobs"),
@@ -716,6 +718,12 @@ function renderActiveFilters() {
   els.activeFilters.hidden = chips.length === 0;
 }
 
+function syncMenuBadge(badge, count) {
+  if (!badge) return;
+  badge.textContent = String(count);
+  badge.hidden = count <= 0;
+}
+
 function updateFeedUI(count) {
   const currentJobs = jobs.length;
   const savedCount = [...savedIds].filter((id) => Boolean(getJobById(id))).length;
@@ -732,6 +740,7 @@ function updateFeedUI(count) {
   els.savedToggle.classList.toggle("is-active", state.onlySaved);
   els.savedToggle.setAttribute("aria-pressed", String(state.onlySaved));
   els.savedCount.textContent = String(savedCount);
+  syncMenuBadge(els.savedMenuBadge, savedCount);
 
   els.statJobs.textContent = String(currentJobs);
   els.liveCount.textContent = String(currentJobs);
@@ -1444,6 +1453,9 @@ async function submitApply(event) {
     });
 
     const applicantName = els.applyName.value.trim().split(/\s+/)[0] || "και καλή επιτυχία";
+
+    const applicationsCount = Number(els.applicationsMenuBadge?.textContent || 0) + 1;
+    syncMenuBadge(els.applicationsMenuBadge, applicationsCount);
 
     els.successJobTitle.textContent = job.title;
     els.successCompany.textContent = job.company;
