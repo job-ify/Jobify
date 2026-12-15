@@ -17,6 +17,53 @@ function e(mixed $value): string
     return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
 
+/**
+ * Επιστρέφει ένα ασφαλές http(s) link μόνο αν ο host ανήκει στο επιτρεπόμενο site
+ * (π.χ. github.com / linkedin.com). Χρησιμοποιείται τόσο στο προφίλ όσο και στις αιτήσεις.
+ */
+function safe_profile_link(mixed $value, string $host): ?string
+{
+    $value = trim((string) ($value ?? ''));
+    if ($value === '' || mb_strlen($value) > 255) {
+        return null;
+    }
+
+    $parts = parse_url($value);
+    if (!is_array($parts)) {
+        return null;
+    }
+
+    $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+    $linkHost = strtolower((string) ($parts['host'] ?? ''));
+    $linkHost = preg_replace('/^www\./', '', $linkHost) ?? $linkHost;
+
+    if (!in_array($scheme, ['http', 'https'], true)) {
+        return null;
+    }
+    if ($linkHost !== $host && !str_ends_with($linkHost, '.' . $host)) {
+        return null;
+    }
+
+    return $value;
+}
+
+/**
+ * Κανονικοποιεί ένα link προφίλ που έχει δώσει ο χρήστης: προσθέτει https://
+ * αν λείπει scheme και ελέγχει τον host. Επιστρέφει null αν δεν είναι έγκυρο.
+ */
+function normalize_profile_link(string $value, string $host): ?string
+{
+    $value = trim($value);
+    if ($value === '') {
+        return null;
+    }
+    if (!preg_match('#^https?://#i', $value)) {
+        $value = 'https://' . ltrim($value, '/');
+    }
+
+    return safe_profile_link($value, $host);
+}
+
 function redirect(string $path): never
 {
     header('Location: ' . $path);

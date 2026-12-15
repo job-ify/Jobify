@@ -53,33 +53,8 @@ $linksStmt = $pdo->prepare('SELECT github_url, linkedin_url FROM users WHERE id 
 $linksStmt->execute([':id' => $userId]);
 $linksRow = $linksStmt->fetch() ?: [];
 
-$safeProfileLink = static function (mixed $value, string $host): ?string {
-    $value = trim((string) ($value ?? ''));
-    if ($value === '' || mb_strlen($value) > 255) {
-        return null;
-    }
-
-    $parts = parse_url($value);
-    if (!is_array($parts)) {
-        return null;
-    }
-
-    $scheme = strtolower((string) ($parts['scheme'] ?? ''));
-    $linkHost = strtolower((string) ($parts['host'] ?? ''));
-    $linkHost = preg_replace('/^www\./', '', $linkHost) ?? $linkHost;
-
-    if (!in_array($scheme, ['http', 'https'], true)) {
-        return null;
-    }
-    if ($linkHost !== $host && !str_ends_with($linkHost, '.' . $host)) {
-        return null;
-    }
-
-    return $value;
-};
-
-$githubUrl = $safeProfileLink($linksRow['github_url'] ?? null, 'github.com');
-$linkedinUrl = $safeProfileLink($linksRow['linkedin_url'] ?? null, 'linkedin.com');
+$githubUrl = safe_profile_link($linksRow['github_url'] ?? null, 'github.com');
+$linkedinUrl = safe_profile_link($linksRow['linkedin_url'] ?? null, 'linkedin.com');
 
 $exists = $pdo->prepare('SELECT id FROM applications WHERE user_id = :user_id AND job_id = :job_id LIMIT 1');
 $exists->execute([':user_id' => $userId, ':job_id' => $jobId]);
