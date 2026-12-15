@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS users (
   city VARCHAR(80) NULL,
   role ENUM('graduate', 'employer') NOT NULL DEFAULT 'graduate',
   company_name VARCHAR(120) NULL,
+  github_url VARCHAR(255) NULL,
+  linkedin_url VARCHAR(255) NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -86,6 +88,8 @@ CREATE TABLE IF NOT EXISTS applications (
   specialty VARCHAR(80) NOT NULL,
   has_license TINYINT(1) NOT NULL DEFAULT 0,
   has_driving_license TINYINT(1) NOT NULL DEFAULT 0,
+  github_url VARCHAR(255) NULL,
+  linkedin_url VARCHAR(255) NULL,
   status ENUM('pending','reviewed','accepted','rejected') NOT NULL DEFAULT 'pending',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uniq_application_user_job (user_id, job_id),
