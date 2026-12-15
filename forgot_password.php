@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/mail.php';
+require_once __DIR__ . '/includes/mail_templates.php';
 require_once __DIR__ . '/includes/password_reset.php';
 
 if (is_logged_in()) {
@@ -49,15 +50,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $link = app_url('reset_password.php?token=' . $token);
                 $to = (string) $user['email'];
                 $minutes = PASSWORD_RESET_TTL_MINUTES;
-                $afterResponse = static function () use ($to, $link, $minutes): void {
-                    send_mail(
-                        $to,
-                        'Επαναφορά κωδικού πρόσβασης — Jobify',
-                        "Λάβαμε αίτημα επαναφοράς του κωδικού σου στο Jobify.\n\n"
-                        . "Πάτησε τον παρακάτω σύνδεσμο για να ορίσεις νέο κωδικό (ισχύει για {$minutes} λεπτά και μπορεί να χρησιμοποιηθεί μία φορά):\n\n"
-                        . "{$link}\n\n"
-                        . "Αν δεν ζήτησες εσύ την επαναφορά, αγνόησε αυτό το μήνυμα — ο κωδικός σου δεν αλλάζει.\n"
-                    );
+                $message = password_reset_email($link, $minutes);
+                $afterResponse = static function () use ($to, $message): void {
+                    send_mail($to, $message['subject'], $message['text'], $message['html']);
                 };
             }
         }
